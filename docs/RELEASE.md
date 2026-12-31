@@ -1,0 +1,222 @@
+# 릴리스 절차 — 서명 · 공증 · pkg 빌드
+
+> 대상: 릴리스 권한이 있는 메인테이너
+> 배포 채널: GitHub Releases (`.pkg`) + Homebrew Cask
+> 관련 문서: [기획서](PLAN.md) · [설치 방법(사용자용)](../README.md#설치)
+
+---
+
+## 0. 배포 채널 결정 근거
+
+### Mac App Store — 배포 불가 (확정)
+
+macOS 입력기는 **Mac App Store로 배포할 수 없다.** Apple Developer Relations의 공식 답변이다.
+
+> "The iOS mechanism, keyboard extensions, is not supported on macOS. […] your only option is to distribute outside of the Mac App Store."
+> — Quinn "The Eskimo!", Apple DTS ([Developer Forums #134115](https://developer.apple.com/forums/thread/134115))
+
+근본 원인은 설치 위치다. 입력기는 `Library/Input Methods/`에 있어야 시스템이 입력 소스로 인식하는데, App Store 앱은 `/Applications`에만 설치되고 다른 위치에 파일을 넣을 수 없다. 입력기를 헬퍼 앱으로 끼워 넣어 첫 실행 때 설치하는 방식도 허용되지 않는다.
+
+여기에 더해 **라이선스가 이 문을 영구히 닫는다.** 한타는 GPLv3이고, App Store 약관이 부과하는 사용 제한은 GPL의 "추가 제약 금지" 조항과 충돌한다(2011년 VLC가 App Store에서 내려간 사례). Apple이 언젠가 입력기 배포를 허용하더라도 한타는 대상이 아니다. 의도된 선택이다.
+
+**대응**
+1. GitHub Releases(`.pkg`)를 1차 채널로 한다.
+2. Homebrew Cask를 2차 채널로 추가한다 (v1.0 이후).
+3. App Store 관련 문의·요청 이슈는 이 절을 링크해 닫는다.
+
+### App Sandbox — 켠다
+
+입력기도 샌드박스 상태로 동작할 수 있다. `~/Library/Input Methods/`에 설치되는 입력기가 샌드박스로 출시된 선례가 있다(vChewing 2.3.0+).
+
+샌드박스를 켜는 것은 제약이 아니라 **[무권한 원칙](PLAN.md#5-권한-정책--무권한zero-permission-원칙)의 증명**이다. 샌드박스가 켜진 입력기는 시스템 전역 키보드 접근이 OS 차원에서 봉쇄되므로, "키로거가 아니다"를 코드 리뷰가 아니라 운영체제가 보증한다. README의 핵심 셀링포인트가 여기서 나온다.
+
+**주의 (M1 검증 항목)**
+- Apple이 샌드박스 입력기에 필요한 entitlement를 명확히 문서화하지 않았다 (FB13392624). 실기에서 최소 조합을 찾아 여기에 기록한다.
+- `SecureEventInput` 활성 상태에서 샌드박스 입력기의 동작에 제약이 보고되어 있다 (FB13392636). 한타는 보안 입력 시 어차피 패스스루하므로 영향이 없어야 하지만, 확인 후 결과를 적는다.
+- 샌드박스로 인해 입력 소스 전환이나 후보 창에 문제가 생기면, **샌드박스를 끄고 Hardened Runtime만 유지하는 폴백**을 택한다. 이 경우 README의 관련 문구도 함께 수정해야 한다.
+
+---
+
+## 1. 필요한 인증서
+
+Apple Developer Program 멤버십이 필요하며, **서로 다른 두 종류의 인증서**를 쓴다. 흔한 실수가 여기서 나온다.
+
+| 용도 | 인증서 | 도구 |
+|---|---|---|
+| 앱 번들 서명 | **Developer ID Application** | `codesign` (Xcode 자동 서명) |
+| `.pkg` 서명 | **Developer ID Installer** | `productsign` / `productbuild --sign` |
+
+두 인증서를 모두 발급해 키체인에 넣는다. 확인:
+
+```bash
+security find-identity -v -p codesigning   # Developer ID Application
+security find-identity -v                  # Developer ID Installer 포함
+```
+
+공증용 자격 증명은 앱 암호로 키체인 프로파일에 저장해 둔다 (계정 암호를 스크립트에 넣지 않는다).
+
+```bash
+xcrun notarytool store-credentials "HanTa-Notary" \
+  --apple-id "<APPLE_ID>" \
+  --team-id "<TEAM_ID>" \
+  --password "<앱 암호>"
+```
+
+---
+
+## 2. pkg 설치 방식 — 사용자 홈 도메인
+
+`.pkg`는 기본적으로 root 권한으로 시스템 전역에 설치되지만, 한타는 **사용자 홈에 설치해 관리자 암호를 요구하지 않는다.**
+
+| 방식 | 설치 위치 | 관리자 암호 | 채택 |
+|---|---|---|---|
+| **사용자 홈 도메인** | `~/Library/Input Methods/` | **불필요** | ✅ |
+| 시스템 도메인 | `/Library/Input Methods/` | 필요 | 폴백 |
+
+사용자 홈 도메인을 택하는 이유는 무권한 원칙과 같은 방향이기 때문이다. 설치 단계에서부터 관리자 권한을 요구하지 않는다.
+
+Distribution XML에 다음을 넣는다.
+
+```xml
+<domains enable_anywhere="false"
+         enable_currentUserHome="true"
+         enable_localSystem="false"/>
+```
+
+> ⚠️ **Catalina 이후 제약**: 설치 관리자는 사용자 홈의 **최상위** 디렉터리를 새로 만들지 못한다. 한타의 대상은 `~/Library/Input Methods/`이고 `~/Library`는 항상 존재하므로 정상 동작해야 하지만, 새 사용자 계정에서 반드시 실기 검증한다. 실패 시 preinstall 스크립트에서 `mkdir -p`로 만든다.
+
+---
+
+## 3. 릴리스 파이프라인
+
+```
+① 버전 결정 → ② 아카이브·앱 서명 → ③ pkg 빌드 → ④ pkg 서명
+                                                      ↓
+   ⑧ Homebrew Cask ← ⑦ GitHub Release ← ⑥ 검증 ← ⑤ 공증·스테이플
+```
+
+### ① 버전 결정
+`MARKETING_VERSION`(예: `1.0.0`)과 `CURRENT_PROJECT_VERSION`(빌드 번호)을 올린다. 유의적 버전(SemVer)을 따른다.
+
+### ② 아카이브 및 앱 서명
+```bash
+xcodebuild -project HanTa.xcodeproj -scheme HanTa \
+  -configuration Release archive \
+  -archivePath build/HanTa.xcarchive \
+  CODE_SIGN_IDENTITY="Developer ID Application" \
+  OTHER_CODE_SIGN_FLAGS="--timestamp --options=runtime"
+```
+- **유니버설 바이너리** — `ARCHS=arm64 x86_64`, `ONLY_ACTIVE_ARCH=NO`
+- **Hardened Runtime 켬** (`--options=runtime`) — 공증의 전제 조건
+- **타임스탬프 필수** (`--timestamp`)
+
+### ③ pkg 빌드
+```bash
+# 페이로드 루트 구성: payload/Library/Input Methods/HanTa.app
+pkgbuild --root payload \
+         --install-location "$HOME" \
+         --identifier io.github.emotionq.inputmethod.HanTa \
+         --version "$VERSION" \
+         --scripts Packaging/scripts \
+         build/HanTa-component.pkg
+
+productbuild --distribution Packaging/Distribution.xml \
+             --package-path build \
+             build/HanTa-$VERSION-unsigned.pkg
+```
+
+### ④ pkg 서명
+```bash
+productsign --sign "Developer ID Installer: <NAME> (<TEAM_ID>)" \
+            build/HanTa-$VERSION-unsigned.pkg \
+            build/HanTa-$VERSION.pkg
+```
+
+### ⑤ 공증 및 스테이플
+```bash
+xcrun notarytool submit build/HanTa-$VERSION.pkg \
+      --keychain-profile "HanTa-Notary" --wait
+
+xcrun stapler staple build/HanTa-$VERSION.pkg
+```
+스테이플링을 빼먹으면 오프라인 사용자에게 경고가 뜬다. 반드시 수행한다.
+
+### ⑥ 검증 — 릴리스 차단 조건
+
+```bash
+xcrun stapler validate build/HanTa-$VERSION.pkg
+spctl --assess --type install -vv build/HanTa-$VERSION.pkg
+codesign -dvvv --entitlements - payload/Library/Input\ Methods/HanTa.app
+```
+
+**깨끗한 사용자 계정**에서 다음을 모두 확인한다.
+
+- [ ] `.pkg` 실행 시 **관리자 암호를 묻지 않음**
+- [ ] Gatekeeper 경고 없음
+- [ ] 로그아웃/로그인 후 입력 소스 목록에 한타가 나타남
+- [ ] 한글 입력 정상
+- [ ] 영문 입력 정상 (데드 키 `⌥E` → `é` 포함)
+- [ ] 한자 변환 정상
+- [ ] **시스템 권한 대화상자 0회** ← 최우선 확인
+- [ ] entitlements 출력에 App Sandbox만 있고 그 외 추가 항목 없음
+- [ ] README의 제거 절차대로 완전히 제거됨
+
+### ⑦ GitHub Release
+- 태그 `vX.Y.Z` — `release/X.Y.Z`(또는 `hotfix/X.Y.Z`)를 `main`에 병합한 merge commit에 annotated tag로 단다
+- 첨부: `HanTa-X.Y.Z.pkg`, `HanTa-X.Y.Z.pkg.sha256`
+- 릴리스 노트: 변경 사항 / 알려진 문제 / 검증한 macOS 버전
+- **권한 0개 유지**를 릴리스 노트에 매번 명시한다
+
+```bash
+shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
+```
+
+### ⑧ Homebrew Cask (v1.0 이후)
+`homebrew-cask`에 PR을 올리거나, 초기에는 자체 탭(`EmotionQ-Labs/homebrew-tap`)으로 시작한다. Cask에는 `.pkg`의 SHA-256과 `uninstall pkgutil` 항목을 정확히 기재한다.
+
+---
+
+## 4. CI 자동화 (GitHub Actions)
+
+| 시점 | 작업 |
+|---|---|
+| 매 PR | 빌드 + `HanTaEngine` 테스트 + **권한 검사**(`Tools/check-permissions.sh`) + `hanja_dict.db` 미커밋 확인 |
+| 태그 푸시 | ②~⑦ 자동 실행 후 Release **초안** 생성 |
+
+인증서와 공증 자격 증명은 GitHub Secrets(base64 `.p12` + 암호)로 주입하고, 워크플로 로그에 절대 출력하지 않는다. **⑥의 수동 검증 체크리스트를 통과하기 전에는 초안을 공개하지 않는다.**
+
+---
+
+## 5. 오픈소스 저장소 준비물
+
+| 파일 | 상태 | 비고 |
+|---|---|---|
+| `README.md` | ✅ | 설치·사용·권한 정책 |
+| `LICENSE` | ✅ | **GPLv3 전문** (674행, FSF 원문) |
+| `NOTICE` | ✅ | Unihan 출처·Unicode 라이선스 고지 |
+| `CONTRIBUTING.md` | ✅ | 두 가지 원칙 · DCO · GPLv3 소스 헤더 서식 |
+| `SECURITY.md` | ✅ | 한타가 할 수 없는 일 · 직접 검증법 · 비공개 제보 경로 |
+| `.github/workflows/dco.yml` | ✅ | 모든 커밋의 `Signed-off-by` 검사 |
+| `.github/PULL_REQUEST_TEMPLATE.md` | ✅ | DCO·권한 원칙·엔진 분리 체크박스 |
+| `.github/ISSUE_TEMPLATE/bug_report.yml` | ✅ | macOS 버전·앱 번들 ID·키 순서 필수 |
+| `CODE_OF_CONDUCT.md` | ⬜ | Contributor Covenant v2.1 |
+| `.github/workflows/branch-policy.yml` | ✅ | Git flow 브랜치 검사 |
+| `.github/workflows/ci.yml` | 🚧 | 엔진 테스트만. 빌드·권한 검사는 위 4절 |
+| `docs/COMPATIBILITY.md` | ⬜ | 앱별 호환성 매트릭스 |
+
+### GPLv3 배포 시 지켜야 할 것
+
+- **대응 소스 제공 (GPLv3 §6)** — 배포하는 모든 `.pkg`는 그 버전의 소스와 대응해야 한다. GitHub이 태그 시점 소스를 제공하므로, **릴리스마다 정확한 태그를 남기는 것으로 충족**된다. 태그 없이 바이너리만 올리지 않는다.
+- **라이선스 고지 동봉** — `.pkg` 페이로드나 앱 번들 리소스에 `LICENSE`와 `NOTICE`를 포함하고, 환경설정 "정보" 화면에서 확인할 수 있게 한다.
+- **설치 관리자 라이선스 화면은 선택** — Distribution XML의 `<license>`로 넣을 수 있으나, GPL은 사용자의 동의 클릭을 요구하지 않으며 FSF는 권장하지 않는다. 넣는다면 "동의" 강제가 아닌 고지 목적으로만 쓴다.
+- **소스 파일 헤더** — 새 파일마다 GPLv3 표준 헤더 (`CONTRIBUTING.md` 참조).
+
+> **`SECURITY.md`를 특히 신경 쓸 것.** 입력기는 모든 키 입력을 보는 위치에 있으므로, 사용자가 "이 프로젝트가 보안 문제를 어떻게 다루는가"를 가장 먼저 확인한다. 무권한·샌드박스 정책과 제보 경로를 함께 적는다.
+
+---
+
+## 참고
+
+- [Apple Developer Forums #134115 — How to distribute an Input Method Engine](https://developer.apple.com/forums/thread/134115)
+- [Apple Developer Forums #698323 — Placing a directory tree under the installer's home directory](https://developer.apple.com/forums/thread/698323)
+- [Let's talk about what InputMethodKit needs to improve (Shiki Suen)](https://gist.github.com/ShikiSuen/73b7a55526c9fadd2da2a16d94ec5b49)

@@ -1,0 +1,519 @@
+# HanTa (한타) — macOS 한글·한자 입력기 프로젝트 기획서
+
+> **한타 (HanTa)** — Mac을 위한 한글·한자 입력기
+> Repository: `EmotionQ-Labs/HanTa-IME-macOS` (GPLv3, 오픈소스) · Platform: macOS 13+ · Language: Swift 5.9+ (Xcode)
+> 작성일: 2026-09-01 · 개정: v0.4 (오픈소스 배포 전략 확정 — App Store 불가, pkg 배포, 샌드박스 ON)
+
+---
+
+## 1. 프로젝트 개요
+
+### 1.1 한 줄 정의
+macOS의 InputMethodKit(IMK) 기반으로 만드는, 가볍고 예측 가능한 **한글·영문·한자 입력기**.
+**macOS 전용 · Xcode · 100% Swift · 시스템 권한 요구 없음.**
+
+### 1.2 배경
+macOS 기본 한글 입력기는 안정적이지만 한자 변환 UX, 조합 규칙 커스터마이징, 단축키 매핑 측면에서 선택지가 좁다. 기존 오픈소스 대안(구름/바람/하늘)은 각각의 철학이 뚜렷하지만, 최신 macOS 대응·한자 사전 품질·유지보수 지속성 면에서 편차가 있다. HanTa는 **한자 변환 경험**, **조합 엔진의 투명성**, 그리고 **권한을 전혀 요구하지 않는 결백함**에 초점을 맞춘 새로운 선택지를 목표로 한다.
+
+### 1.3 목표 (Goals)
+- macOS 시스템 입력 소스로 정식 등록되어 모든 앱에서 안정 동작
+- **하나의 입력 소스에서 한글과 영문을 모두 입력** — 입력 소스를 바꿔 가며 쓰지 않아도 된다
+- 두벌식 기준 한글 오토마타를 100% 자체 구현 (외부 IME 엔진 의존 없음)
+- 한글 → 한자 변환을 **빠르고 방해되지 않는** 후보 창 UX로 제공
+- **어떤 시스템 권한도 요구하지 않는다** — 설치 후 TCC 권한 대화상자가 단 한 번도 뜨지 않는 것을 릴리스 조건으로 삼는다 (§5)
+- 조합 로직을 순수 Swift 라이브러리로 분리해 XCTest로 전수 검증
+
+### 1.4 비목표 (Non-Goals) — v1.0 기준
+- 일본어·중국어 등 타 언어 입력 지원
+- 예측 입력 / AI 자동완성
+- iOS·iPadOS 키보드 확장 (**macOS 전용 프로젝트**)
+- 세벌식(390/최종) 전면 지원 — v1.1 이후 검토
+- 크로스플랫폼 추상화 레이어 — macOS API를 직접, 얇게 쓴다
+- **전역 단축키, 키 리매핑, 텍스트 확장, 클립보드 기능** — 모두 추가 권한을 요구하게 되므로 영구 제외 (§5.3)
+
+---
+
+## 2. 네이밍 & 브랜딩
+
+| 항목 | 값 |
+|---|---|
+| 프로젝트명 | HanTa (한타) |
+| 서브타이틀 | 한타 — Mac을 위한 한글·한자 입력기 |
+| GitHub Org | `EmotionQ-Labs` (Display: EmotionQ Labs) |
+| Repository | `HanTa-IME-macOS` |
+| Bundle ID | `io.github.emotionq.inputmethod.HanTa` |
+| Connection Name | `HanTa_Connection` |
+
+### 네이밍 중복 검증 결과
+- **macOS 입력기/IME 분야: 중복 없음.** 기존 프로젝트는 구름(Gureum), 바람(Baram), 하늘(Haneul), 닥스환(Dachshwan) 계열.
+- App Store에 해외 개발자의 스마트홈 IoT 앱 `Hanta`가 존재하나 카테고리·타깃이 완전히 다름.
+- GitHub에 독일어 형태소 분석 Python 패키지 `HanTa`(The Hanover Tagger) 존재 — 영역 상이.
+- 국내에서 "한타"는 타자 연습·게임 용어로도 통용되므로, **표기 시 항상 `HanTa IME` 또는 서브타이틀을 병기**해 정체성을 명확히 한다.
+
+---
+
+## 3. 타깃 사용자
+
+| 세그먼트 | 니즈 | HanTa의 답 |
+|---|---|---|
+| 한자를 자주 쓰는 실무자 (법률·학술·언론) | 빠른 한자 변환, 음/훈 확인 | 후보 창 + 음훈 표시, 키보드만으로 완결 |
+| 개발자 / 파워 유저 | 한·영 전환이 잦음, 오픈소스 신뢰성 | 단일 입력 소스에서 한·영 전환, 전 과정 공개 |
+| 보안에 민감한 사용자 / 기업 환경 | 입력기가 무엇을 훔쳐볼 수 있는가 | 권한 0개, 네트워크 0, 검증 가능한 빌드 |
+| 기본 입력기에 불편을 느끼는 일반 사용자 | 예측 가능한 조합, 가벼운 동작 | 백그라운드 데몬, 명시적 조합 규칙 |
+
+---
+
+## 4. 핵심 기능 명세
+
+### 4.1 입력 모드 구조 (P0)
+
+HanTa는 **하나의 입력 소스** 안에 두 개의 모드를 가진다. 사용자는 시스템 입력 소스 목록에서 HanTa 하나만 선택해 두고, 입력기 내부에서 한·영을 오간다.
+
+```
+                 ┌──────────── HanTa 입력 소스 ────────────┐
+   키 입력  ───►  │  [한글 모드]  ◄── 전환 키 ──►  [영문 모드]  │  ───► 대상 앱
+                 │      │                                   │
+                 │      └── 한자 변환 (후보 창)              │
+                 └─────────────────────────────────────────┘
+```
+
+### 4.2 한글 입력 (P0)
+- 두벌식 자판 매핑 — **물리 키코드(`keyCode`) 기준**으로 매핑한다. 문자(`characters`) 기준으로 매핑하면 Dvorak·Colemak 사용자의 한글 배열이 뒤틀린다.
+- 초성·중성·종성 오토마타 (겹받침 조합/분해 포함)
+- Marked text(밑줄) 실시간 갱신, Backspace 시 자소 단위 역조합
+- Enter / Space / 방향키 / Esc 등 제어키 시 조합 확정(commit) 규칙 정의
+
+### 4.3 영문 입력 (P0)
+
+영문 모드는 **키 이벤트를 가공하지 않고 그대로 통과시킨다.** `handle(_:client:)`에서 `false`를 반환하면 시스템의 키보드 레이아웃이 문자를 만들어 대상 앱에 전달한다.
+
+이 방식을 택하는 이유:
+- 데드 키(`Option + e` → `é`), `Option`/`Shift` 조합 문자, 자동 대문자 등 **시스템 동작을 그대로 물려받는다.** 직접 문자를 만들어 `insertText`하면 이 동작들을 하나씩 재구현해야 하고, 반드시 빠뜨린다.
+- 조합 상태가 없으므로 §8.1의 marked text 호환성 문제가 영문 모드에서는 아예 발생하지 않는다.
+- QWERTY / Dvorak / Colemak 등 사용자가 쓰는 배열이 자동으로 적용된다.
+
+| 항목 | 사양 |
+|---|---|
+| 기본 동작 | 패스스루 (`handle` → `false`) |
+| 대상 자판 | 시스템 키보드 레이아웃을 따름 (별도 설정 불필요) |
+| 폴백 | 패스스루가 동작하지 않는 클라이언트가 발견되면 `UCKeyTranslate`로 명시 변환 후 `insertText` (앱별 프로파일로 지정, §8.1) |
+| 모드 전환 시 | 한글 조합 중이면 먼저 확정(commit)한 뒤 모드를 바꾼다 |
+
+> **검증 항목 (M1)**: 영문 모드 패스스루 시 실제로 적용되는 키보드 레이아웃이 무엇인지 앱별로 확인한다. 입력 소스에 연결된 ASCII 레이아웃이 기대와 다르면 폴백 경로를 기본으로 승격한다.
+
+### 4.4 한·영 전환 (P0)
+
+전환 키는 **IMK가 정식으로 전달해 주는 이벤트만으로 감지**해야 한다. 전역 이벤트 탭(`CGEventTap`)을 쓰면 그 즉시 "입력 모니터링" 권한이 필요해지고, 이 프로젝트의 핵심 약속(§5)이 깨진다.
+
+`IMKInputController`에서 수식키 변화까지 받도록 인식 범위를 넓히면, 권한 없이 우측 Command 같은 키도 감지할 수 있다.
+
+```swift
+override func recognizedEvents(_ sender: Any!) -> Int {
+    Int(NSEvent.EventTypeMask.keyDown.rawValue
+      | NSEvent.EventTypeMask.flagsChanged.rawValue)
+}
+```
+
+| 전환 키 | 지원 | 비고 |
+|---|---|---|
+| `Shift + Space` | ✅ 기본값 | `keyDown`으로 확실히 전달됨. 가장 안전한 기본값 |
+| 우측 `Command` | ✅ 선택 | `flagsChanged`로 감지. "눌렀다 뗄 때까지 다른 키가 없었을 것" 판정 필요 |
+| 한/영 키 (Apple 한국어 키보드) | ✅ 선택 | 전용 keyCode로 전달됨 — **실기에서 값 확정 필요 (M1 검증 항목)** |
+| `Caps Lock` | ⚠️ 실험 | 시스템이 선점하는 경우가 있고 LED 상태와 어긋나기 쉬움. v1.0 기본 제공에서 제외 |
+
+**앱별 모드 기억 (P1)** — IMK가 클라이언트의 번들 ID를 알려주므로, 앱마다 마지막 한·영 상태를 기억해 복원할 수 있다. 추가 권한 없이 프로세스 내부 상태만으로 구현된다. (터미널·Xcode는 영문, 메신저는 한글로 자동 복귀)
+
+### 4.5 한자 변환 (P0)
+- 한글 모드에서만 동작. 조합 완료 또는 조합 중 상태에서 변환 트리거 (기본: `Option + Return`, 한자 키)
+- `IMKCandidates` 후보 창 — 단일 행 스테핑 / 다중 행 선택 가능
+- 숫자 키(1~9) 직접 선택, 방향키 이동, Esc 취소
+- 사용 빈도 학습 기반 후보 정렬 (로컬 저장, 네트워크 전송 없음)
+- 단어 단위 변환 (예: "대한민국" → 大韓民國) — v1.0 목표
+
+### 4.6 환경설정 (P1)
+- 메뉴 막대 아이콘 없이 별도 Preferences 창 (`~/Library/Application Support/HanTa/config.json`)
+- 한·영 전환 키 선택, 변환 단축키, 후보 창 스타일(행/열, 폰트 크기)
+- 앱별 모드 기억 on/off, 사용 빈도 학습 초기화
+
+### 4.7 향후 (P2)
+- 세벌식 390 / 최종
+- 한자 사전 사용자 확장 (개인 단어 등록)
+
+---
+
+## 5. 권한 정책 — 무권한(Zero-Permission) 원칙
+
+> **HanTa는 키보드 입력을 받는 것 외에 어떤 시스템 권한도 요구하지 않는다.**
+> 이것은 기능 제약이 아니라 **제품의 핵심 약속**이며, 아래 항목은 전부 릴리스 차단 조건이다.
+
+### 5.1 왜 이것이 가능한가
+
+입력기가 키를 받는 경로는 두 가지이고, 둘의 권한 요구가 전혀 다르다.
+
+| 경로 | 권한 | HanTa |
+|---|---|---|
+| **InputMethodKit — 텍스트 입력 시스템이 이벤트를 전달** | **불필요** | ✅ 이 경로만 사용 |
+| `CGEventTap` / IOHID — 전역 이벤트를 가로챔 | 입력 모니터링 필요 | ❌ 사용 금지 |
+
+IMK 입력기는 시스템이 정식 입력 소스로 인정한 컴포넌트이므로, 사용자가 입력 소스를 선택하는 행위 자체가 동의에 해당한다. 별도의 TCC 권한 대화상자가 없다. 키 리매핑 유틸리티(Karabiner 등)가 권한을 요구하는 것은 IMK가 아니라 이벤트 탭을 쓰기 때문이다.
+
+### 5.2 요구하지 않는 권한 목록
+
+| 권한 | 요구 여부 | 근거 |
+|---|---|---|
+| 입력 모니터링 (Input Monitoring) | ❌ | `CGEventTap`·IOHID 미사용. IMK 콜백만 사용 |
+| 손쉬운 사용 (Accessibility) | ❌ | `AXIsProcessTrusted`·AX API 미사용 |
+| 네트워크 | ❌ | 런타임 통신 없음. 사전은 빌드 타임에만 생성 (§8.3) |
+| 파일·폴더 접근 (문서/데스크탑/다운로드) | ❌ | 설정과 학습 데이터는 `~/Library/Application Support/HanTa/`에만 기록 |
+| 화면 기록 | ❌ | 미사용 |
+| 마이크 · 카메라 | ❌ | 미사용 |
+| 연락처 · 캘린더 · 사진 | ❌ | 미사용 |
+| 알림 | ❌ | 오류는 `os_log`로만 기록. 사용자 알림 없음 |
+| 로그인 항목 / 백그라운드 실행 | ❌ | 입력기는 시스템이 필요할 때 실행한다. `SMAppService` 미사용 |
+| 자동 업데이트 | ❌ | Sparkle 등 미도입. 업데이트는 사용자가 릴리스 페이지에서 직접 |
+
+### 5.3 이 원칙이 배제하는 기능
+
+무권한 원칙을 지키기 위해 다음 기능은 **영구적으로 비목표**다. 요청이 들어와도 거절하고, 그 근거로 이 절을 링크한다.
+
+- 전역 단축키 / 앱 무관 핫키 (→ 이벤트 탭 필요)
+- 키 리매핑, 조합 키 커스터마이징 (→ 이벤트 탭 필요)
+- 텍스트 확장·스니펫, 클립보드 히스토리 (→ 접근성 또는 파일 권한 필요)
+- 사용 통계 수집, 원격 사전 갱신 (→ 네트워크 필요)
+- 입력 내용의 앱 밖 저장 (→ 신뢰 훼손)
+
+### 5.4 코드·빌드 차원의 강제
+
+원칙은 문서로만 두면 언젠가 깨진다. 다음을 CI 검사로 자동화한다.
+
+1. **금지 심볼 검사** — 소스 전체에서 아래 심볼이 등장하면 빌드 실패
+   `CGEvent`, `CGEventTap`, `AXIsProcessTrusted`, `AXUIElement`, `IOHIDRequestAccess`, `URLSession`, `NSURLConnection`, `SMAppService`, `UNUserNotificationCenter`
+2. **Info.plist 검사** — `NS...UsageDescription`으로 끝나는 키가 **하나도 없어야** 통과. 권한 요청 문구가 없다는 것은 권한을 요청할 수 없다는 뜻이다.
+3. **Entitlements 검사** — Hardened Runtime과 **App Sandbox를 켜되**, `com.apple.security.network.client`를 포함한 어떤 추가 entitlement도 없어야 통과.
+   > **App Sandbox는 무권한 원칙의 증명이다.** 샌드박스가 켜진 입력기는 시스템 전역 키보드 접근이 OS 차원에서 봉쇄된다. "키로거가 아니다"를 코드 리뷰가 아니라 운영체제가 보증하게 만드는 장치이므로, 켤 수 있다면 반드시 켠다 (§7.2).
+4. **설치 후 검증** — 릴리스 체크리스트에 "새 사용자 계정에서 설치 → 한글·영문·한자 입력 → 권한 대화상자 0회"를 포함한다.
+
+### 5.5 보안 입력 필드 처리
+
+`IsSecureEventInputEnabled()`가 참이면(비밀번호 필드 등) 조합을 시도하지 않고 즉시 패스스루한다. 이 API는 권한이 필요 없다. 무권한 원칙과 별개로, **비밀번호 입력 중에는 입력기가 아무것도 하지 않는다**는 점을 README에 명시한다.
+
+### 5.6 README에 넣을 문구 (초안)
+
+> HanTa는 시스템 권한을 요구하지 않습니다. 입력 모니터링·손쉬운 사용 권한을 켤 필요가 없고, 네트워크에 접속하지 않으며, 입력한 내용은 어떤 형태로도 기기 밖으로 나가지 않습니다. 설정과 한자 사용 빈도만 사용자 폴더에 저장됩니다.
+
+---
+
+## 6. 개발 환경 — Xcode / Swift
+
+### 6.1 언어 및 도구 결정
+
+| 항목 | 결정 | 사유 |
+|---|---|---|
+| 언어 | **Swift 5.9+ (단일 언어)** | IMK는 Objective-C 프레임워크지만 Swift에서 완전히 사용 가능. C/C++/Rust 혼합은 빌드 복잡도와 브릿지 비용만 늘리고, 한글 오토마타는 성능 병목이 아님 |
+| IDE / 빌드 | **Xcode 15+** | IMK 앱 번들 구성, 코드 서명, 공증, Instruments 프로파일링이 모두 통합됨 |
+| UI 프레임워크 | **AppKit (Storyboard 최소 사용)** | 입력기는 `LSUIElement` 백그라운드 데몬. SwiftUI는 Preferences 창에만 선택적으로 사용 |
+| 동시성 | 메인 스레드 단일 스레드 모델 | IMK 콜백은 메인 스레드에서 온다. 사전 조회만 필요 시 백그라운드 + `@MainActor` 복귀 |
+| 의존성 | **외부 의존성 0** | 시스템 프레임워크(InputMethodKit, AppKit, SQLite3)만 사용. 서명·공증·감사 부담 최소화이자 §5 검증 가능성의 전제 |
+| 최소 지원 | macOS 13 (Ventura)+ | 시스템 설정 UI가 바뀐 이후 버전으로 통일해 설치 안내를 단순화 |
+
+> **Objective-C가 필요한 지점**: IMK는 컨트롤러 클래스를 문자열로 찾아 런타임에 인스턴스화한다. 따라서 `HanTaInputController`에는 `@objc(HanTaInputController)`를 붙이고, IMK가 호출하는 메서드는 `override`로 정확히 시그니처를 맞춰야 한다. 그 외에는 Objective-C 코드를 작성하지 않는다.
+
+### 6.2 Xcode 프로젝트/타깃 구성
+
+```
+HanTa.xcodeproj
+├── Target: HanTa                 (macOS App, .app 번들 → 입력기 본체)
+│   └── depends on → HanTaEngine
+├── Package: HanTaEngine          (로컬 Swift Package, 순수 로직)
+│   ├── Sources/HanTaEngine/
+│   └── Tests/HanTaEngineTests/
+└── Target: HanTaUITests          (XCUITest — 실제 앱에 입력해 결과 검증)
+```
+
+```
+HanTa-IME-macOS/
+├── HanTa/                        # App 타깃 (IMK 브릿지, AppKit)
+│   ├── AppDelegate.swift            # IMKServer 기동
+│   ├── HanTaInputController.swift   # 키 이벤트 훅 · marked text · commit
+│   ├── ModeController.swift         # 한/영 모드 상태 · 전환 키 판정 (§4.4)
+│   ├── CandidateController.swift    # IMKCandidates 후보 창
+│   ├── ClientProfile.swift          # 앱별 호환 프로파일 (§8.1)
+│   ├── SafetyValve.swift            # 비상 패스스루 스위치 (§8.4)
+│   └── Info.plist
+├── HanTaEngine/                  # 로컬 SPM 패키지 — AppKit/IMK import 금지
+│   ├── Sources/HanTaEngine/
+│   │   ├── HangulAutomata.swift     # 두벌식 조합 오토마타 (순수 함수)
+│   │   ├── KeyLayout.swift          # keyCode → 자소 매핑 테이블
+│   │   ├── HanjaDictionary.swift    # 음-한자 조회
+│   │   └── FrequencyStore.swift     # 사용 빈도 학습
+│   └── Tests/HanTaEngineTests/
+├── Resources/
+│   ├── hanta_icon.png
+│   └── hanja_dict.db                # 빌드 시 생성 (§8.3)
+├── Tools/
+│   ├── build-hanja-db.swift         # Unihan → SQLite 변환 스크립트
+│   └── check-permissions.sh         # 금지 심볼·plist·entitlement 검사 (§5.4)
+├── docs/
+│   ├── PLAN.md                      # 본 문서
+│   ├── SETUP.md                     # 개발 환경 셋업 가이드
+│   └── COMPATIBILITY.md             # 앱별 호환성 매트릭스
+└── .github/workflows/ci.yml
+```
+
+### 6.3 설계 원칙
+1. **엔진과 브릿지 분리** — `HanTaEngine`은 `import AppKit` / `import InputMethodKit`을 하지 않는다. `(현재상태, 키입력) → (새 상태, 커밋할 문자열)` 형태의 순수 함수로 유지해 XCTest로 전수 검증한다. Xcode에서 이 규칙은 SPM 패키지 분리 자체로 강제된다.
+2. **상태는 컨트롤러가 소유** — 조합 버퍼와 한·영 모드는 앱 타깃이 보유하고, 엔진은 상태 전이만 계산한다.
+3. **이벤트 소비 규칙 명시** — `handle(_:client:)`의 반환값(`true`=소비, `false`=클라이언트로 통과) 조건을 표로 문서화한다. IME 버그의 대부분이 여기서 발생한다. 영문 모드는 이 표에서 "항상 `false`" 한 줄로 끝난다.
+4. **IMK 호출은 어댑터를 통해** — `IMKTextInput` 직접 호출 대신 `TextClient` 프로토콜로 한 겹 감싼다. OS 업데이트로 동작이 바뀌어도 수정 지점이 한 파일로 국소화되고, 테스트에서 목(mock) 주입이 가능하다.
+5. **권한을 요구하는 API는 존재 자체를 금지** — §5.4의 CI 검사로 강제.
+
+### 6.4 Info.plist 필수 키
+
+| 키 | 값 | 역할 |
+|---|---|---|
+| `LSUIElement` | `true` | Dock 아이콘 숨김 (백그라운드 에이전트) |
+| `InputMethodConnectionName` | `HanTa_Connection` | IMKServer 생성 시 이름과 **정확히 일치**해야 함 |
+| `InputMethodServerControllerClass` | `$(PRODUCT_MODULE_NAME).HanTaInputController` | 컨트롤러 클래스 지정 |
+| `ComponentInputModeDict` | (dict) | 입력 소스 정의 — `tsInputModeScriptKey: smKorean`, repertoire `Hang`/`Hani`/`Latn` |
+| `TISIntendedLanguage` | `ko` | TIS 등록 언어 |
+| `NS…UsageDescription` | **없음** | 권한 요청 문구가 하나도 없어야 한다 (§5.4) |
+
+> ⚠️ `InputMethodConnectionName` 불일치는 "입력 소스 목록에 안 뜸 / 키가 안 먹힘"의 1순위 원인이다. Swift 코드와 plist 양쪽에 문자열을 중복 작성하지 말고 plist에서 읽어 쓴다.
+>
+> ⚠️ repertoire에 `Latn`을 포함해야 시스템이 이 입력 소스를 "영문도 입력 가능"으로 인식한다 (§4.3).
+
+### 6.5 빌드 설정 및 배포
+
+- **Build Settings**: `Wrapper Extension = app`, `Deployment Target = macOS 13.0`, `Swift Language Version = 5`
+- **Build Phase → Run Script**: 빌드할 때마다 `~/Library/Input Methods/`로 자동 배포하고 기존 프로세스를 종료한다. 관리자 권한이 필요 없는 사용자 경로를 쓴다.
+- **디버깅**: 입력기는 시스템이 실행하므로 Xcode Run 버튼으로는 디버깅되지 않는다. `Debug → Attach to Process → HanTa`로 붙거나 `os_log`(subsystem `io.github.emotionq.HanTa`) + Console.app을 쓴다.
+
+---
+
+## 7. 개발 로드맵
+
+| 단계 | 산출물 | 완료 기준 (DoD) |
+|---|---|---|
+| **M0. 부트스트랩** | Xcode 프로젝트, HanTaEngine 패키지 분리, Info.plist, IMKServer 기동, 자동 배포 스크립트, `SafetyValve` 골격, `check-permissions.sh` | 입력 소스 목록에 HanTa가 뜨고, CI 권한 검사가 통과 |
+| **M1. 영문 입력 + 모드 전환** | 패스스루 영문 입력, `ModeController`, `Shift+Space` 전환, `TextClient` 어댑터 | HanTa만 선택한 상태로 영문 문서를 끝까지 작성 가능. 한/영 키 keyCode 확정 |
+| **M2. 한글 오토마타** | `HangulAutomata` + XCTest 스위트 | 두벌식 전 조합·겹받침·역조합 테스트 100% 통과 |
+| **M3. 한자 변환** | SQLite 사전 빌드 파이프라인 + `IMKCandidates` 후보 창 | 글자 단위 변환이 Safari·Xcode·Pages에서 동작 |
+| **M4. 안정화** | 호환성 매트릭스, 앱별 모드 기억, 크래시 로깅, XCUITest 회귀 스위트 | 주요 앱 10종에서 조합 유실·중복 입력 0건 |
+| **M5. v1.0 릴리스** | 코드 서명·공증, README, 설치 가이드 | Gatekeeper 경고 없이 설치되고, **권한 대화상자 0회** |
+
+> M1을 한글보다 먼저 두는 이유: 영문 패스스루가 되면 그때부터 **HanTa 하나만 켜 둔 채로 개발할 수 있다.** 자기 자신을 실사용하며 만드는 상태(dogfooding)에 가장 빨리 도달하는 순서다.
+
+### 7.1 배포 채널 — Mac App Store는 불가능
+
+**macOS 입력기는 Mac App Store로 배포할 수 없다.** Apple Developer Relations의 공식 답변이며, 원인은 설치 위치다. 입력기는 `Library/Input Methods/`에 있어야 시스템이 입력 소스로 인식하는데 App Store 앱은 `/Applications` 밖에 파일을 놓을 수 없다. 입력기를 헬퍼로 끼워 넣어 첫 실행 때 설치하는 우회도 허용되지 않는다.
+
+| 채널 | 형식 | 상태 |
+|---|---|---|
+| **GitHub Releases** | `.pkg` (Developer ID Installer 서명 + 공증) | ✅ 1차 채널 |
+| **Homebrew Cask** | `.pkg` 참조 | ✅ 2차 채널 (v1.0 이후) |
+| Mac App Store | — | ❌ 정책상 불가 |
+
+`.pkg`는 **사용자 홈 도메인**(`enable_currentUserHome`)으로 만들어 `~/Library/Input Methods/`에 설치한다. **관리자 암호를 요구하지 않는다** — 설치 단계에서부터 권한을 요구하지 않는다는 점에서 §5와 같은 방향이다.
+
+> **라이선스로 인해 이 문은 영구적으로 닫힌다.** 한타는 GPLv3이고(§7.3), App Store 약관이 부과하는 사용 제한은 GPL의 "추가 제약 금지" 조항과 충돌한다(2011년 VLC 사례). 즉 Apple이 언젠가 입력기의 App Store 배포를 허용하더라도 한타는 올릴 수 없다. **이는 의도된 선택이다** — 검증 가능성이 배포 편의보다 우선한다.
+
+상세 절차는 [`docs/RELEASE.md`](RELEASE.md).
+
+### 7.2 App Sandbox — 켠다 (v0.3에서 정정)
+
+이전 개정에서 "샌드박스를 끈다"고 적었으나 이는 사실과 다르다. `~/Library/Input Methods/`에 설치되는 입력기가 **샌드박스 상태로 출시된 선례가 있다**(vChewing 2.3.0+).
+
+샌드박스는 제약이 아니라 §5 무권한 원칙의 **증명 수단**이다. 샌드박스가 켜지는 순간 입력기는 시스템 전역 키보드 접근이 원천적으로 불가능해지므로, 사용자는 코드를 읽지 않고도 한타가 키로거가 아님을 확인할 수 있다. README의 핵심 셀링포인트가 여기서 나온다.
+
+**M1 검증 항목** — Apple이 샌드박스 입력기의 필수 entitlement를 문서화하지 않았고(FB13392624), `SecureEventInput` 활성 시 제약이 보고되어 있다(FB13392636). 실기에서 최소 entitlement 조합을 찾아 `docs/RELEASE.md`에 기록한다. 후보 창이나 입력 소스 전환이 깨지면 **샌드박스만 끄고 Hardened Runtime은 유지하는 폴백**을 택하며, 이 경우 README 문구도 함께 수정한다.
+
+### 7.3 오픈소스 운영
+
+**라이선스: GPLv3** (전체 저장소, 엔진 포함)
+
+이 프로젝트의 핵심 가치는 "검증 가능성"이다 — 권한 0개, 샌드박스, 외부 의존성 0. 그런데 관대한 라이선스는 이 가치를 **파생물로 전파하지 못한다.** 누군가 한타를 포크해 키로거를 심고 소스를 닫은 채 배포해도 막을 수 없다. 입력기는 모든 키 입력을 보는 컴포넌트이므로 이 위험은 추상적이지 않다. GPLv3의 카피레프트는 한타에서 파생된 입력기도 소스를 공개하게 만들어, **라이선스를 제품 철학의 집행 수단으로 삼는다.**
+
+- **감수하는 비용** — (a) App Store 재검토의 문이 영구히 닫힌다(§7.1), (b) `HanTaEngine`의 두벌식 오토마타를 비GPL 프로젝트가 재사용할 수 없다. 엔진만 관대한 라이선스로 분리하는 안도 검토했으나, 신뢰 모델의 일관성을 우선해 전체 GPLv3로 통일한다.
+- **GPLv3 §6(안티 티보이제이션) 문제 없음** — macOS 사용자는 소스에서 직접 빌드해 자기 기기에서 실행할 수 있고, Developer ID 공증은 Apple이 하드웨어를 묶어 파는 "User Product" 상황이 아니다.
+- **기여자 정책: DCO** — CLA를 요구하지 않는다. 모든 커밋에 `Signed-off-by`(`git commit -s`)를 요구하고 CI가 검사한다. 재라이선스 여지는 포기하는 대신 기여 마찰을 최소화한다.
+- **소스 파일 헤더** — 새 파일에는 GPLv3 표준 헤더를 넣는다 (`CONTRIBUTING.md`에 서식 제공).
+- 필수 문서: `README.md`(설치·권한 정책), `LICENSE`(GPLv3 전문), `NOTICE`(Unihan 출처), `CONTRIBUTING.md`(DCO·원칙), `CODE_OF_CONDUCT.md`, **`SECURITY.md`**, 이슈/PR 템플릿.
+- **`SECURITY.md`를 특히 중요하게 다룬다.** 입력기는 모든 키 입력을 보는 위치에 있으므로 사용자가 가장 먼저 확인하는 문서다. 무권한·샌드박스 정책과 취약점 제보 경로를 함께 적는다.
+- 재현 가능한 빌드 지향 — 외부 의존성 0(§6.1)이므로 누구나 소스에서 빌드해 배포본과 대조할 수 있다. 이것이 입력기 프로젝트의 신뢰 기반이다.
+
+### 배포 준비 체크리스트
+- [ ] Developer ID Application 인증서로 코드 서명 (Hardened Runtime 켬, 추가 entitlement 0)
+- [ ] `notarytool submit --wait` 공증 및 `stapler staple`
+- [ ] 사용자 설치 경로 `~/Library/Input Methods/` 기준 배포 (관리자 권한 불필요)
+- [ ] 새 사용자 계정에서 설치 → 한글·영문·한자 입력 → **권한 대화상자 0회 확인**
+- [ ] 캐시 이슈 대응 안내 (`killall -9 cfprefsd`, 로그아웃/로그인)
+- [ ] **App Sandbox 켬** — 무권한 원칙의 증명 (§7.2). 실기 검증 실패 시에만 폴백으로 끈다
+
+---
+
+## 8. 리스크와 해결 방안
+
+각 리스크는 **징후 → 원인 → 해결책 → 검증 방법** 순으로 정리한다.
+
+### 8.1 특정 앱에서 marked text가 깨진다 (최우선 리스크)
+
+**징후** — Electron 앱(VS Code, Slack, Discord), 터미널(Terminal, iTerm2), 일부 Java/게임 앱에서 조합 중인 글자가 사라지거나, 중복 입력되거나, 커서가 튄다.
+
+**원인** — `IMKTextInput` 구현 수준이 앱마다 다르다. `setMarkedText`의 `replacementRange`를 무시하거나, `selectedRange()`가 엉뚱한 값을 돌려주거나, 포커스 전환 시 `deactivateServer`가 호출되기 전에 조합이 유실된다.
+
+**해결책**
+1. **앱별 호환 프로파일** — `ClientProfile.swift`에 클라이언트 `bundleIdentifier`별 정책 테이블을 둔다. 번들 내 JSON으로 두어 사용자가 문제 앱을 직접 추가할 수 있게 한다.
+   ```swift
+   struct ClientProfile {
+       var useDirectCommit: Bool      // marked text 없이 즉시 확정
+       var forceNotFoundRange: Bool   // replacementRange를 항상 NSNotFound로
+       var commitOnFocusLoss: Bool
+       var useExplicitLatin: Bool     // 영문 패스스루 대신 명시 변환 (§4.3)
+   }
+   ```
+2. **direct commit 폴백** — 조합 중에도 `insertText`로 즉시 확정하고, 다음 자소가 오면 이전 글자를 대체한다. 조합 미리보기는 포기하지만 글자 유실은 없다.
+3. **안전한 기본값** — `replacementRange`는 항상 `NSRange(location: NSNotFound, length: 0)`을 사용한다.
+4. **포커스 전환 시 강제 확정** — `deactivateServer(_:)`와 `commitComposition(_:)`에서 반드시 버퍼를 비우고 커밋한다. 이 두 콜백 미구현이 조합 유실의 단일 최대 원인이다.
+5. **영문 모드는 무조건 안전** — 조합 상태가 없으므로 이 문제 자체가 발생하지 않는다. 특정 앱이 끝내 호환되지 않으면 그 앱은 영문 전용 프로파일로 두는 최후의 수단이 있다.
+
+**검증** — `docs/COMPATIBILITY.md`에 앱 10종 × 시나리오 8종 매트릭스를 두고, 릴리스마다 수동 체크 + XCUITest 자동 검증(TextEdit·Safari)을 돌린다.
+
+---
+
+### 8.2 무권한 원칙 때문에 한·영 전환 키가 제한된다
+
+**징후** — Caps Lock으로 한·영을 바꾸던 사용자가 "그 기능이 없다"며 이탈한다. 또는 편의를 위해 이벤트 탭을 도입했다가 §5의 약속이 깨진다.
+
+**원인** — 사용자가 가장 익숙한 전환 키(Caps Lock, 전역 핫키)일수록 IMK 바깥에서 가로채야 하는 경우가 많다.
+
+**해결책**
+1. **먼저 IMK 안에서 최대한 확보한다** — `recognizedEvents`에 `flagsChanged`를 추가하면 우측 Command, 우측 Option 같은 수식키를 **권한 없이** 감지할 수 있다. 대부분의 사용자는 여기서 만족한다 (§4.4).
+2. **Caps Lock은 시스템 기능으로 안내** — macOS 자체가 Caps Lock을 입력 소스 전환에 쓰는 설정을 제공한다. HanTa가 직접 가로채는 대신 시스템 설정 방법을 README에 안내한다. 권한 없이 사용자의 목적을 달성시키는 경로다.
+3. **거절의 근거를 문서화** — 전역 핫키 요청 이슈에는 §5.3을 링크해 정중히 닫는다. 근거가 문서에 미리 있으면 매번 논쟁하지 않아도 된다.
+4. **약속을 마케팅 자산으로** — "권한 0개"는 제약이 아니라 차별점이다. README 최상단과 릴리스 노트에 배지로 노출한다.
+
+**검증** — 각 전환 키 후보를 실기에서 확인해 §4.4 표의 "지원" 열을 M1에서 확정한다.
+
+---
+
+### 8.3 한자 사전 라이선스 문제
+
+**징후** — 출처가 불명확한 사전 데이터를 커밋했다가, 배포 단계에서 재배포 권한이 없음을 발견한다.
+
+**원인** — 국내에서 유통되는 한자 사전 데이터 상당수가 출처·라이선스가 불명확하다.
+
+**해결책**
+1. **라이선스가 명확한 원본만 사용** — Unicode Consortium의 **Unihan Database**(한국 한자음 필드 포함, Unicode 라이선스로 재배포 가능)를 1차 소스로 삼는다. 필요 시 KS X 1001 한자 목록으로 범위를 제한한다.
+2. **원본을 저장소에 넣지 않는다** — `Tools/build-hanja-db.swift`가 빌드 타임에 원본을 내려받아 SHA-256 체크섬을 검증하고 `hanja_dict.db`를 생성한다. 저장소에는 스크립트와 체크섬만 커밋한다. **네트워크 접근이 빌드 타임에만 존재하고 런타임 앱에는 없다는 점이 §5의 네트워크 무권한과 양립하는 핵심이다.**
+3. **출처 문서화** — `NOTICE` 파일에 데이터 출처·라이선스 전문·변환 방식을 기록하고 앱 About에서 링크한다.
+4. **단어 사전은 별도 취급** — v1.0에서는 사용자 학습 데이터만으로 시작하고, 외부 단어 사전 번들은 라이선스 확보 후 별도 릴리스로 분리한다.
+
+**검증** — CI에서 `hanja_dict.db`가 저장소에 커밋되지 않았는지 검사하고, `NOTICE` 존재를 릴리스 게이트로 건다.
+
+---
+
+### 8.4 개발 중 크래시로 타이핑 자체가 불가능해진다
+
+**징후** — 입력기에 버그를 넣고 빌드했더니 모든 앱에서 키 입력이 먹지 않는다. 고치려고 Xcode를 열었는데 코드를 칠 수 없다.
+
+**원인** — 입력기는 시스템 전역 컴포넌트다. `handle(_:client:)`에서 크래시하거나 무한 루프에 빠지면 그 세션 전체의 타이핑이 마비된다.
+
+**해결책**
+1. **비상 패스스루 스위치 (`SafetyValve.swift`)** — `UserDefaults`의 `HanTaSafeMode`가 참이면 모든 키를 처리 없이 통과시킨다. 타이핑이 안 되는 상태에서도 명령 한 줄로 복구된다:
+   ```
+   defaults write io.github.emotionq.inputmethod.HanTa HanTaSafeMode -bool YES && killall HanTa
+   ```
+   **세이프 모드의 동작이 곧 영문 패스스루(§4.3)와 같은 코드 경로**이므로, 이 스위치는 별도 기능이 아니라 이미 검증된 경로를 재사용하는 것이다.
+2. **크래시 루프 차단** — 60초 내 3회 이상 비정상 종료가 감지되면 자동으로 세이프 모드에 진입한다.
+3. **`handle`에 방어선** — 엔진 호출을 감싸 비정상 상태에서는 버퍼를 리셋하고 `false`를 반환한다. "글자 하나가 깨지는 것"이 "타이핑이 전혀 안 되는 것"보다 낫다.
+4. **복구 경로 상시 확보** — 시스템 설정에 기본 2벌식 입력기를 항상 함께 등록해 두고 `Ctrl + Space`로 즉시 전환할 수 있게 한다. **개발 시작 전 반드시 설정한다.**
+5. **타임아웃 감시** — `handle` 처리가 16ms를 넘으면 `os_signpost`로 기록한다.
+
+**검증** — M4에서 "세이프 모드 진입 → 복구" 시나리오를 릴리스 체크리스트에 포함한다.
+
+---
+
+### 8.5 macOS 메이저 업데이트로 IMK 동작이 바뀐다
+
+**징후** — 새 macOS에서 입력기가 목록에 안 뜨거나, 키가 먹지 않거나, 후보 창이 화면 밖에 그려진다.
+
+**원인** — IMK는 Apple이 거의 문서화하지 않는 오래된 프레임워크다. 시스템 설정 UI 재편, TIS 캐시 방식 변경 전례가 있다.
+
+**해결책**
+1. **어댑터로 국소화** — `TextClient` 프로토콜(§6.3-4) 덕분에 IMK 직접 호출이 한 파일에 모인다.
+2. **자동 회귀 스위트** — XCUITest로 "TextEdit을 열고 `dkssud`를 입력하면 `안녕`이 있어야 한다" 수준의 E2E를 만든다. 새 베타에서 5분 안에 회귀를 잡는다.
+3. **베타 시즌 루틴** — 매년 WWDC 직후 개발자 베타에서 회귀 스위트를 돌리고, 정식 출시 전 대응 릴리스를 준비한다.
+4. **버전 게이트** — 미검증 OS에서는 첫 실행 시 1회 경고. 지원 범위는 macOS N-2까지로 고정해 분기 코드 누적을 막는다.
+
+**검증** — GitHub Actions에서 엔진 단위 테스트를 매 PR마다, UI 회귀 스위트를 릴리스 전 실행한다.
+
+---
+
+### 8.6 1인 유지보수의 지속성
+
+**징후** — 초기 개발 후 이슈가 쌓이는데 대응할 시간이 없고, 기여자가 붙지 않아 정체된다.
+
+**원인** — IME는 빌드·설치·시스템 등록 전까지 아무것도 확인할 수 없어 지나가는 기여자가 손대기 어렵다.
+
+**해결책**
+1. **엔진만으로 기여 가능한 구조** — `HanTaEngine`은 IMK 없이 `swift test` 한 줄로 돌아간다. 조합 규칙 버그는 입력기를 설치하지 않고도 테스트를 추가해 고칠 수 있다. **§6.3-1 분리 원칙의 실질적 이유다.**
+2. **CI 자동화** — PR마다 빌드 + 엔진 테스트 + 권한 검사(§5.4).
+3. **이슈 템플릿 표준화** — macOS 버전 / 대상 앱 번들 ID / 입력한 키 시퀀스 / 기대값·실제값을 필수 항목으로.
+4. **범위를 지킨다** — §1.4와 §5.3을 README 상단에 명시한다. 거절할 근거를 미리 문서화해 두는 것이 1인 프로젝트의 수명을 늘린다.
+5. **릴리스 주기 고정** — 분기 1회 정기 릴리스 + 회귀 시 핫픽스.
+
+**검증** — 신규 기여자가 클론 후 `swift test`까지 5분 내 도달하는지 `CONTRIBUTING.md` 기준으로 확인한다.
+
+---
+
+### 8.7 요약
+
+| 리스크 | 핵심 해결책 | 대응 단계 |
+|---|---|---|
+| 앱별 marked text 미지원 | 앱별 프로파일 + direct commit 폴백 + 영문 모드는 구조상 안전 | M1 / M4 |
+| 무권한 원칙 vs 전환 키 편의 | `flagsChanged`로 IMK 내부 최대 확보 + Caps Lock은 시스템 설정 안내 | M1 |
+| 한자 사전 라이선스 | Unihan 기반 + 빌드타임 생성(데이터 미커밋) + NOTICE | M3 |
+| 개발 중 타이핑 마비 | 세이프 모드(= 영문 패스스루 경로 재사용) + 크래시 루프 차단 | M0 |
+| OS 업데이트 시 IMK 변경 | TextClient 어댑터 + XCUITest 회귀 스위트 + N-2 정책 | M1 / M4 |
+| 1인 유지보수 지속성 | 엔진 단독 테스트 구조 + CI + 범위 방어 | 전 단계 |
+
+---
+
+## 9. 성공 지표
+
+**v1.0 출시 시점**
+- **설치부터 사용까지 시스템 권한 대화상자 0회**
+- 주요 앱 10종 호환성 매트릭스 전 항목 통과 (한글·영문·한자 각각)
+- HanTa 단독 입력 소스로 하루 종일 작업 가능 (다른 입력기 전환 불필요)
+- `HanTaEngine` 테스트 커버리지 80% 이상
+- 키 입력 → marked text 갱신 지연 16ms 이하
+
+**출시 후 3개월**
+- GitHub Star 100+
+- 이슈 첫 응답 평균 48시간 이내
+- 크래시 리포트 0건 유지
+
+---
+
+## 10. 다음 액션
+
+1. GitHub Organization `EmotionQ-Labs` 생성 및 `HanTa-IME-macOS` 저장소 초기화
+2. **M0 착수** — Xcode 프로젝트 생성, `HanTaEngine` 로컬 SPM 패키지 분리, Info.plist 구성(`Latn` repertoire 포함), 배포 Run Script
+3. **개발 시작 전 안전장치 먼저** — 기본 입력기 병행 등록 + `Ctrl+Space` 확인, `SafetyValve` 골격 (§8.4)
+4. `Tools/check-permissions.sh` 작성 및 CI 연결 — 원칙이 코드보다 먼저 자리 잡게 한다 (§5.4)
+5. **M1** — 영문 패스스루 + `Shift+Space` 전환 구현 후 즉시 dogfooding 시작. 한/영 키 keyCode 실기 확정
+6. Unihan Database 라이선스 확인 및 `Tools/build-hanja-db.swift` 프로토타입 (§8.3)
+7. `docs/SETUP.md` 작성 — 클론부터 입력 소스 등록까지의 실제 절차
+8. ~~오픈소스 준비물~~ — `LICENSE`(GPLv3), `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 **작성 완료**. 남은 것은 `CODE_OF_CONDUCT.md`
+9. 저작권 표기 확정 — `Copyright (C) 2026 EmotionQ Labs`를 소스 헤더·NOTICE·About 화면에 일관되게 적용
+
+---
+
+## 참고
+
+- 원본 논의: Google Docs "맥용 한글/한자 입력기 이름 추천"
+- Apple InputMethodKit Framework Reference
+- Unicode Unihan Database (한자음 데이터 후보)
+- 기존 오픈소스 입력기: Gureum, Baram, vChewing (아키텍처·샌드박스 선례)
+- Apple Developer Forums #134115 — 입력기는 Mac App Store 배포 불가 (Apple DTS 공식 답변)
+- 배포 상세 절차: [`docs/RELEASE.md`](RELEASE.md)

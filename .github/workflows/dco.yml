@@ -1,0 +1,49 @@
+name: DCO
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check-signoff:
+    name: Signed-off-by 검사
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 모든 커밋에 Signed-off-by가 있는지 확인
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          MERGE_BASE="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
+          FAILED=0
+
+          for COMMIT in $(git rev-list "$MERGE_BASE".."$HEAD_SHA"); do
+            # 머지 커밋은 건너뜀
+            if [ "$(git rev-list --parents -n1 "$COMMIT" | wc -w)" -gt 2 ]; then
+              continue
+            fi
+            if git log -1 --format=%B "$COMMIT" | grep -qiE '^Signed-off-by: .+ <.+@.+>[[:space:]]*$'; then
+              echo "✅ $(git log -1 --format='%h %s' "$COMMIT")"
+            else
+              echo "::error::Signed-off-by 누락 — $(git log -1 --format='%h %s' "$COMMIT")"
+              FAILED=1
+            fi
+          done
+
+          if [ "$FAILED" -ne 0 ]; then
+            echo ""
+            echo "커밋에 서명을 추가하려면:"
+            echo "  git commit --amend -s --no-edit     # 마지막 커밋"
+            echo "  git rebase --signoff develop        # 여러 커밋"
+            echo ""
+            echo "자세한 내용: CONTRIBUTING.md"
+            exit 1
+          fi

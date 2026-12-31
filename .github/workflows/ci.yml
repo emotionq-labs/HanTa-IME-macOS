@@ -1,0 +1,30 @@
+name: ci
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # "test (macos-15)" is a required status check on main and develop: renaming the job or the OS blocks every merge.
+  # HanTa is a macOS input method, so macOS is the only platform in the matrix.
+  test:
+    strategy:
+      matrix:
+        os: [macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test HanTaEngine
+        run: |
+          if [ -f HanTaEngine/Package.swift ]; then
+            swift test --package-path HanTaEngine
+          else
+            echo "::notice::HanTaEngine does not exist yet, so no tests were run."
+          fi

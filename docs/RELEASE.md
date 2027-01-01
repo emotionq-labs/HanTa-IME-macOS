@@ -17,8 +17,6 @@ macOS 입력기는 **Mac App Store로 배포할 수 없다.** Apple Developer Re
 
 근본 원인은 설치 위치다. 입력기는 `Library/Input Methods/`에 있어야 시스템이 입력 소스로 인식하는데, App Store 앱은 `/Applications`에만 설치되고 다른 위치에 파일을 넣을 수 없다. 입력기를 헬퍼 앱으로 끼워 넣어 첫 실행 때 설치하는 방식도 허용되지 않는다.
 
-여기에 더해 **라이선스가 이 문을 영구히 닫는다.** 한타는 GPLv3이고, App Store 약관이 부과하는 사용 제한은 GPL의 "추가 제약 금지" 조항과 충돌한다(2011년 VLC가 App Store에서 내려간 사례). Apple이 언젠가 입력기 배포를 허용하더라도 한타는 대상이 아니다. 의도된 선택이다.
-
 **대응**
 1. GitHub Releases(`.pkg`)를 1차 채널로 한다.
 2. Homebrew Cask를 2차 채널로 추가한다 (v1.0 이후).
@@ -192,9 +190,9 @@ shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
 | 파일 | 상태 | 비고 |
 |---|---|---|
 | `README.md` | ✅ | 설치·사용·권한 정책 |
-| `LICENSE` | ✅ | **GPLv3 전문** (674행, FSF 원문) |
+| `LICENSE-MIT` · `LICENSE-APACHE` | ✅ | MIT OR Apache-2.0 이중 라이선스 전문 |
 | `NOTICE` | ✅ | Unihan 출처·Unicode 라이선스 고지 |
-| `CONTRIBUTING.md` | ✅ | 두 가지 원칙 · DCO · GPLv3 소스 헤더 서식 |
+| `CONTRIBUTING.md` | ✅ | 두 가지 원칙 · 브랜치 규칙 · DCO |
 | `SECURITY.md` | ✅ | 한타가 할 수 없는 일 · 직접 검증법 · 비공개 제보 경로 |
 | `.github/workflows/dco.yml` | ✅ | 모든 커밋의 `Signed-off-by` 검사 |
 | `.github/PULL_REQUEST_TEMPLATE.md` | ✅ | DCO·권한 원칙·엔진 분리 체크박스 |
@@ -204,12 +202,10 @@ shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
 | `.github/workflows/ci.yml` | 🚧 | 엔진 테스트만. 빌드·권한 검사는 위 4절 |
 | `docs/COMPATIBILITY.md` | ⬜ | 앱별 호환성 매트릭스 |
 
-### GPLv3 배포 시 지켜야 할 것
+### 배포 시 지켜야 할 것
 
-- **대응 소스 제공 (GPLv3 §6)** — 배포하는 모든 `.pkg`는 그 버전의 소스와 대응해야 한다. GitHub이 태그 시점 소스를 제공하므로, **릴리스마다 정확한 태그를 남기는 것으로 충족**된다. 태그 없이 바이너리만 올리지 않는다.
-- **라이선스 고지 동봉** — `.pkg` 페이로드나 앱 번들 리소스에 `LICENSE`와 `NOTICE`를 포함하고, 환경설정 "정보" 화면에서 확인할 수 있게 한다.
-- **설치 관리자 라이선스 화면은 선택** — Distribution XML의 `<license>`로 넣을 수 있으나, GPL은 사용자의 동의 클릭을 요구하지 않으며 FSF는 권장하지 않는다. 넣는다면 "동의" 강제가 아닌 고지 목적으로만 쓴다.
-- **소스 파일 헤더** — 새 파일마다 GPLv3 표준 헤더 (`CONTRIBUTING.md` 참조).
+- **정확한 태그** — 릴리스마다 태그를 남겨 누구나 그 버전의 소스와 `.pkg`를 대조할 수 있게 한다. 태그 없이 바이너리만 올리지 않는다.
+- **라이선스 고지 동봉** — `.pkg` 페이로드나 앱 번들 리소스에 `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`를 포함하고, 환경설정 "정보" 화면에서 확인할 수 있게 한다.
 
 > **`SECURITY.md`를 특히 신경 쓸 것.** 입력기는 모든 키 입력을 보는 위치에 있으므로, 사용자가 "이 프로젝트가 보안 문제를 어떻게 다루는가"를 가장 먼저 확인한다. 무권한·샌드박스 정책과 제보 경로를 함께 적는다.
 

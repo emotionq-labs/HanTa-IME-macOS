@@ -1,7 +1,7 @@
 # HanTa (한타) — macOS 한글·한자 입력기 프로젝트 기획서
 
 > **한타 (HanTa)** — Mac을 위한 한글·한자 입력기
-> Repository: `EmotionQ-Labs/HanTa-IME-macOS` (GPLv3, 오픈소스) · Platform: macOS 13+ · Language: Swift 5.9+ (Xcode)
+> Repository: `EmotionQ-Labs/HanTa-IME-macOS` (MIT OR Apache-2.0, 오픈소스) · Platform: macOS 13+ · Language: Swift 5.9+ (Xcode)
 > 작성일: 2026-09-01 · 개정: v0.4 (오픈소스 배포 전략 확정 — App Store 불가, pkg 배포, 샌드박스 ON)
 
 ---
@@ -315,8 +315,6 @@ HanTa-IME-macOS/
 
 `.pkg`는 **사용자 홈 도메인**(`enable_currentUserHome`)으로 만들어 `~/Library/Input Methods/`에 설치한다. **관리자 암호를 요구하지 않는다** — 설치 단계에서부터 권한을 요구하지 않는다는 점에서 §5와 같은 방향이다.
 
-> **라이선스로 인해 이 문은 영구적으로 닫힌다.** 한타는 GPLv3이고(§7.3), App Store 약관이 부과하는 사용 제한은 GPL의 "추가 제약 금지" 조항과 충돌한다(2011년 VLC 사례). 즉 Apple이 언젠가 입력기의 App Store 배포를 허용하더라도 한타는 올릴 수 없다. **이는 의도된 선택이다** — 검증 가능성이 배포 편의보다 우선한다.
-
 상세 절차는 [`docs/RELEASE.md`](RELEASE.md).
 
 ### 7.2 App Sandbox — 켠다 (v0.3에서 정정)
@@ -329,15 +327,14 @@ HanTa-IME-macOS/
 
 ### 7.3 오픈소스 운영
 
-**라이선스: GPLv3** (전체 저장소, 엔진 포함)
+**라이선스: MIT OR Apache-2.0** (전체 저장소, 엔진 포함)
 
-이 프로젝트의 핵심 가치는 "검증 가능성"이다 — 권한 0개, 샌드박스, 외부 의존성 0. 그런데 관대한 라이선스는 이 가치를 **파생물로 전파하지 못한다.** 누군가 한타를 포크해 키로거를 심고 소스를 닫은 채 배포해도 막을 수 없다. 입력기는 모든 키 입력을 보는 컴포넌트이므로 이 위험은 추상적이지 않다. GPLv3의 카피레프트는 한타에서 파생된 입력기도 소스를 공개하게 만들어, **라이선스를 제품 철학의 집행 수단으로 삼는다.**
+MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했으나 2027-01-01에 바꿨다.
 
-- **감수하는 비용** — (a) App Store 재검토의 문이 영구히 닫힌다(§7.1), (b) `HanTaEngine`의 두벌식 오토마타를 비GPL 프로젝트가 재사용할 수 없다. 엔진만 관대한 라이선스로 분리하는 안도 검토했으나, 신뢰 모델의 일관성을 우선해 전체 GPLv3로 통일한다.
-- **GPLv3 §6(안티 티보이제이션) 문제 없음** — macOS 사용자는 소스에서 직접 빌드해 자기 기기에서 실행할 수 있고, Developer ID 공증은 Apple이 하드웨어를 묶어 파는 "User Product" 상황이 아니다.
-- **기여자 정책: DCO** — CLA를 요구하지 않는다. 모든 커밋에 `Signed-off-by`(`git commit -s`)를 요구하고 CI가 검사한다. 재라이선스 여지는 포기하는 대신 기여 마찰을 최소화한다.
-- **소스 파일 헤더** — 새 파일에는 GPLv3 표준 헤더를 넣는다 (`CONTRIBUTING.md`에 서식 제공).
-- 필수 문서: `README.md`(설치·권한 정책), `LICENSE`(GPLv3 전문), `NOTICE`(Unihan 출처), `CONTRIBUTING.md`(DCO·원칙), `CODE_OF_CONDUCT.md`, **`SECURITY.md`**, 이슈/PR 템플릿.
+- **감수하는 비용** — 한타를 포크해 소스를 공개하지 않고 배포하는 것을 라이선스로 막을 수 없다. 사용자의 신뢰는 공식 배포본의 검증 가능성(권한 0개, 샌드박스, 외부 의존성 0, 공개 소스)과 공식 배포 채널 안내로 지킨다.
+- **얻는 것** — `HanTaEngine`의 두벌식 오토마타를 다른 프로젝트가 자유롭게 재사용할 수 있다.
+- **기여자 정책: DCO** — CLA를 요구하지 않는다. 모든 커밋에 `Signed-off-by`(`git commit -s`)를 요구하고 CI가 검사한다. 기여 마찰을 최소화하기 위해서다.
+- 필수 문서: `README.md`(설치·권한 정책), `LICENSE-MIT`·`LICENSE-APACHE`, `NOTICE`(Unihan 출처), `CONTRIBUTING.md`(DCO·원칙), `CODE_OF_CONDUCT.md`, **`SECURITY.md`**, 이슈/PR 템플릿.
 - **`SECURITY.md`를 특히 중요하게 다룬다.** 입력기는 모든 키 입력을 보는 위치에 있으므로 사용자가 가장 먼저 확인하는 문서다. 무권한·샌드박스 정책과 취약점 제보 경로를 함께 적는다.
 - 재현 가능한 빌드 지향 — 외부 의존성 0(§6.1)이므로 누구나 소스에서 빌드해 배포본과 대조할 수 있다. 이것이 입력기 프로젝트의 신뢰 기반이다.
 
@@ -504,8 +501,8 @@ HanTa-IME-macOS/
 5. **M1** — 영문 패스스루 + `Shift+Space` 전환 구현 후 즉시 dogfooding 시작. 한/영 키 keyCode 실기 확정
 6. Unihan Database 라이선스 확인 및 `Tools/build-hanja-db.swift` 프로토타입 (§8.3)
 7. `docs/SETUP.md` 작성 — 클론부터 입력 소스 등록까지의 실제 절차
-8. ~~오픈소스 준비물~~ — `LICENSE`(GPLv3), `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 **작성 완료**. 남은 것은 `CODE_OF_CONDUCT.md`
-9. 저작권 표기 확정 — `Copyright (C) 2026 EmotionQ Labs`를 소스 헤더·NOTICE·About 화면에 일관되게 적용
+8. ~~오픈소스 준비물~~ — `LICENSE-MIT`·`LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 **작성 완료**. 남은 것은 `CODE_OF_CONDUCT.md`
+9. 저작권 표기 확정 — `Copyright (C) 2026 EmotionQ Labs`를 NOTICE·About 화면에 일관되게 적용
 
 ---
 

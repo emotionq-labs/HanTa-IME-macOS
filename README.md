@@ -4,7 +4,7 @@
 
 **Mac을 위한 한글·한자 입력기**
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](#라이선스)
 [![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black.svg)](#요구-사항)
 [![Swift 5.9](https://img.shields.io/badge/Swift-5.9-orange.svg)](#개발)
 [![권한 0개](https://img.shields.io/badge/시스템%20권한-0개-brightgreen.svg)](#권한을-요구하지-않습니다)
@@ -165,11 +165,9 @@ PR을 보내실 때는 **모든 커밋에 `Signed-off-by`가 필요합니다**(D
 
 ## 라이선스
 
-**GNU General Public License v3.0** — [LICENSE](LICENSE)
+[Apache License 2.0](LICENSE-APACHE) 또는 [MIT license](LICENSE-MIT) 중 원하는 쪽을 선택해 사용할 수 있습니다.
 
-한타를 자유롭게 사용·복제·수정·배포할 수 있습니다. 다만 한타를 기반으로 만든 프로그램을 배포할 때는 **그 소스 코드도 GPLv3로 공개해야 합니다.**
-
-**왜 GPLv3인가** — 입력기는 사용자의 모든 키 입력을 보는 위치에 있습니다. 한타의 가치는 "권한을 요구하지 않고, 소스를 검증할 수 있다"는 데 있는데, 관대한 라이선스로는 이 성질이 파생물로 이어지지 않습니다. 누군가 한타를 포크해 키로거를 넣고 소스를 닫은 채 배포해도 막을 수 없기 때문입니다. GPLv3는 한타에서 파생된 입력기도 반드시 소스를 공개하게 만들어, **위의 약속을 파생물까지 전파합니다.**
+명시적으로 달리 밝히지 않는 한, 이 프로젝트에 포함하려고 의도적으로 제출한 기여물은 추가 조건 없이 위와 같이 이중 라이선스됩니다.
 
 한자 데이터는 Unicode Consortium의 Unihan Database에서 생성합니다. 출처와 라이선스는 [NOTICE](NOTICE)를 참고하세요.
 

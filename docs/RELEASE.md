@@ -215,10 +215,10 @@ shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
 | `.github/workflows/dco.yml` | ✅ | 모든 커밋의 `Signed-off-by` 검사 |
 | `.github/PULL_REQUEST_TEMPLATE.md` | ✅ | DCO·권한 원칙·엔진 분리 체크박스 |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | ✅ | macOS 버전·앱 번들 ID·키 순서 필수 |
-| `CODE_OF_CONDUCT.md` | ⬜ | Contributor Covenant v2.1 |
+| `CODE_OF_CONDUCT.md` | ✅ | Contributor Covenant v2.1. 신고는 GitHub 이슈로 받음 |
 | `.github/workflows/branch-policy.yml` | ✅ | Git flow 브랜치 검사 |
 | `.github/workflows/ci.yml` | 🚧 | 엔진 테스트 · 빌드 · 권한 검사. 릴리스 자동화는 위 4절 |
-| `docs/COMPATIBILITY.md` | ⬜ | 앱별 호환성 매트릭스. 3종 확인, 7종 남음 |
+| `docs/COMPATIBILITY.md` | ⬜ | 앱별 호환성 매트릭스. 5종 확인, 5종 남음 |
 
 ### 배포 시 지켜야 할 것
 

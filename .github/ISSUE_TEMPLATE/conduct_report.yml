@@ -1,0 +1,25 @@
+name: 행동 강령 위반 신고
+description: 행동 강령에 어긋나는 행동을 알려 주세요
+title: "[행동 강령] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **이 이슈는 누구나 볼 수 있습니다.** 이름, 연락처, 비공개 대화는 적지 마세요.
+        공개하고 싶지 않다면 해당 댓글의 `…` 메뉴에서 **Report content**를 눌러 GitHub에 비공개로 신고할 수 있습니다.
+
+  - type: input
+    id: link
+    attributes:
+      label: 문제가 된 글의 링크
+      description: 댓글, 이슈, PR 등의 주소
+    validations:
+      required: true
+
+  - type: textarea
+    id: reason
+    attributes:
+      label: 어떤 점이 문제인가요?
+      description: 행동 강령의 어느 항목에 어긋나는지 간단히 적어 주세요
+    validations:
+      required: true

@@ -41,7 +41,8 @@ final class ModeIndicator {
     }()
 
     func show(_ mode: InputMode, near cursor: NSRect?) {
-        guard let cursor, let screen = NSScreen.containing(cursor) else { return }
+        guard UserDefaults.standard.isOnByDefault(Preference.showsModeIndicator),
+              let cursor, let screen = NSScreen.containing(cursor) else { return }
         label.stringValue = mode == .hangul ? "한" : "A"
         panel.setFrameOrigin(NSRect.origin(
             near: cursor, x: cursor.minX - Self.size.width / 2, size: Self.size, gap: Self.gap, in: screen.visibleFrame))

@@ -143,7 +143,7 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 | 한/영 키 (Apple 한국어 키보드) | ✅ 선택 | 전용 keyCode로 전달됨 — **실기에서 값 확정 필요 (M1 검증 항목)** |
 | `Caps Lock` | ⚠️ 실험 | 시스템이 선점하는 경우가 있고 LED 상태와 어긋나기 쉬움. v1.0 기본 제공에서 제외 |
 
-**앱별 모드 기억 (P1)** — IMK가 클라이언트의 번들 ID를 알려주므로, 앱마다 마지막 한·영 상태를 기억해 복원할 수 있다. 추가 권한 없이 프로세스 내부 상태만으로 구현된다. (터미널·Xcode는 영문, 메신저는 한글로 자동 복귀)
+**앱별 모드 기억 (P1)** — IMK가 클라이언트의 번들 ID를 알려주므로, 앱마다 마지막 한·영 상태를 기억해 복원할 수 있다. 추가 권한 없이 프로세스 내부 상태만으로 구현된다. (터미널·Xcode는 영문, 메신저는 한글로 자동 복귀) 글자를 입력한 앱만 번들 ID와 마지막 모드를 `UserDefaults`에 저장한다. 기록이 없는 앱은 직전 모드를 이어 쓴다.
 
 ### 4.5 한자 변환 (P0)
 - 한글 모드에서만 동작. 조합 완료 또는 조합 중 상태에서 변환 트리거 (기본: `Option + Return`, 한자 키)
@@ -156,7 +156,8 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 - 단어 학습 (아직 구현 전. 이미 확정한 글자를 읽고 바꿔야 해서 앱별 동작 확인이 먼저다) — 사용자가 이어서 변환해 확정한 글자들(예: "대한민국" → 大韓民國)을 단어로 기억해 다음부터 후보로 제시한다. 기기 안에만 저장하고, 환경설정에서 지울 수 있다
 
 ### 4.6 환경설정 (P1)
-- 메뉴 막대 아이콘 없이 별도 Preferences 창. 설정은 `UserDefaults`에 저장한다
+- 입력 메뉴의 "한타 설정…"으로 여는 창. 설정은 `UserDefaults`에 저장한다
+- **구현됨**: 전환 키(`Shift+Space`·우측 `Command`), 전환 표시, 안전 모드, 앱 언어, 빈도순 정렬과 기록 삭제, 앱별 모드와 기록 삭제. 아래 나머지 항목은 기능을 만들 때 화면에 넣는다
 - 한·영 전환 키 선택, 변환 단축키, 후보 창 스타일(행/열, 폰트 크기)
 - 앱별 모드 기억 on/off, 한자 변환 기록(사용 빈도·단어) 초기화
 - 앱 언어 선택 (§4.9)
@@ -327,6 +328,9 @@ HanTa-IME-macOS/
 │   ├── Edition.swift                # 제품이 제공하는 언어 모드 목록 (§2.1)
 │   ├── CandidateWindow.swift        # 목록형 후보 창 (직접 그린 패널)
 │   ├── HanjaStore.swift             # 사전 조회와 사용 빈도 저장
+│   ├── SettingsWindow.swift         # 설정 창 (§4.6)
+│   ├── SettingsPanes.swift          # 일반·한자·앱별 모드·정보 화면
+│   ├── Preferences.swift            # 설정 키와 앱 언어 선택
 │   ├── ClientProfile.swift          # 앱별 호환 프로파일 (§8.1)
 │   ├── SafetyValve.swift            # 비상 패스스루 스위치 (§8.4)
 │   └── Info.plist
@@ -347,6 +351,7 @@ HanTa-IME-macOS/
 │   │   ├── Composer.swift           # 조합형 언어의 공통 프로토콜 (M6, §4.8)
 │   │   ├── KeyLayout.swift          # keyCode → 자소 매핑 테이블
 │   │   ├── HanjaDictionary.swift    # 음-한자 조회
+│   │   ├── AppModes.swift           # 앱별 마지막 모드 (§4.4)
 │   │   └── FrequencyStore.swift     # 사용 빈도·단어 학습
 │   └── Tests/HanTaEngineTests/
 ├── Resources/
@@ -357,6 +362,7 @@ HanTa-IME-macOS/
 │   └── hanja_dict.db                # 빌드 시 앱 번들 안에만 생성 (§8.3)
 ├── Tools/
 │   ├── build-hanja-db.swift         # Unihan 음 + hanja_hun.tsv → SQLite 변환 스크립트
+│   ├── check-strings.py             # 번역 누락·쓰지 않는 문구 검사 (§4.9)
 │   └── check-permissions.sh         # 금지 심볼·plist·entitlement 검사 (§5.4)
 ├── docs/
 │   ├── PLAN.md                      # 본 문서

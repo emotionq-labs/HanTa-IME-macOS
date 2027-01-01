@@ -5,10 +5,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 HanTa (한타) is a Korean/Hanja input method for macOS 13+, written in Swift on InputMethodKit (IMK). One input source
 handles Hangul, Latin and Hanja conversion.
 
-## Status: Hangul, Latin and single-character Hanja work, the rest is not built
+## Status: M4 in progress
 
-M0 to M3 are in the source: the app shell, mode switching, the Hangul automaton and Hanja conversion. Remembering converted
-words, the settings window, per-app modes and `HanTaGlobal` are not. `docs/SETUP.md`, `docs/COMPATIBILITY.md` and `CODE_OF_CONDUCT.md` are referenced but
+M0 to M3 are in the source (app shell, mode switching, Hangul automaton, Hanja conversion), and from M4 per-app modes, the input
+menu and the settings window. Remembering converted words, `ClientProfile`, UI tests and `HanTaGlobal` are not. M3 still needs a check in
+Safari, Xcode and Pages. `docs/SETUP.md`, `docs/COMPATIBILITY.md` and `CODE_OF_CONDUCT.md` are referenced but
 missing. README describes the intended product. Update this section as milestones land.
 
 - `docs/PLAN.md`: the design. Read the relevant section before implementing; §6.2 is the target layout, §7 the milestones
@@ -22,6 +23,7 @@ swift test --package-path HanTaEngine                                      # all
 swift test --package-path HanTaEngine --filter <TestClass>/<testMethod>    # a single test
 xcodebuild -project HanTa.xcodeproj -scheme HanTa -derivedDataPath build HANTA_DEPLOY=NO build    # build without installing
 Tools/check-permissions.sh [path/to/HanTa.app]                             # the zero-permission rule, also run by CI
+Tools/check-strings.py                                                     # missing translations and unused keys, also run by CI
 ```
 
 **A Debug build installs itself** to `~/Library/Input Methods/` and restarts HanTa (`Tools/deploy.sh`, a scheme post-build action),
@@ -71,6 +73,8 @@ Decisions that span several files:
   after `overrideKeyboard(withKeyboardNamed:)`; restore the base layout when returning to Hangul or entering safe mode.
   Composed languages implement `Composer` in `HanTaEngine`; only Hangul exists in v1.0.
 - UI text lives in String Catalogs: ko, en, zh-Hans, zh-Hant, ja (PLAN §4.9). Never hard-code it or return it from the engine.
+  Keys are dotted, such as `settings.general`; `Tools/check-strings.py` finds them by that form.
+- Preference keys live in `Preferences.swift`. The settings window shows only what works; add a control with its feature.
 - Detect mode-switch keys only from events IMK delivers, by adding `flagsChanged` to `recognizedEvents`. Commit any
   composition before switching modes.
 - Commit and clear the buffer in both `deactivateServer(_:)` and `commitComposition(_:)`; missing either loses text.

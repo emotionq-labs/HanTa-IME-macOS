@@ -8,15 +8,27 @@
 
 /* Begin PBXBuildFile section */
 		4A1100000000000000000001 /* HanTaEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 4A1100000000000000000002 /* HanTaEngine */; };
+		4A1100000000000000000016 /* NOTICE in Resources */ = {isa = PBXBuildFile; fileRef = 4A1100000000000000000017 /* NOTICE */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		4A1100000000000000000003 /* HanTa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HanTa.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A1100000000000000000017 /* NOTICE */ = {isa = PBXFileReference; lastKnownFileType = text; path = NOTICE; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4A1100000000000000000019 /* Exceptions for "Resources" folder in "HanTa" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				hanja_hun.tsv,
+			);
+			target = 4A110000000000000000000B /* HanTa */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		4A1100000000000000000004 /* HanTa */ = {isa = PBXFileSystemSynchronizedRootGroup; path = HanTa; sourceTree = "<group>"; };
-		4A1100000000000000000005 /* Resources */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Resources; sourceTree = "<group>"; };
+		4A1100000000000000000005 /* Resources */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (4A1100000000000000000019 /* Exceptions for "Resources" folder in "HanTa" target */, ); path = Resources; sourceTree = "<group>"; };
 		4A1100000000000000000006 /* Config */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Config; sourceTree = "<group>"; };
 		4A1100000000000000000007 /* Tools */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Tools; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -40,6 +52,7 @@
 				4A1100000000000000000005 /* Resources */,
 				4A1100000000000000000006 /* Config */,
 				4A1100000000000000000007 /* Tools */,
+				4A1100000000000000000017 /* NOTICE */,
 				4A110000000000000000000A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -62,6 +75,7 @@
 				4A110000000000000000000D /* Sources */,
 				4A1100000000000000000008 /* Frameworks */,
 				4A110000000000000000000E /* Resources */,
+				4A1100000000000000000018 /* Build the Hanja dictionary */,
 			);
 			buildRules = (
 			);
@@ -119,10 +133,31 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4A1100000000000000000016 /* NOTICE in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		4A1100000000000000000018 /* Build the Hanja dictionary */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Resources/hanja_hun.tsv",
+				"$(SRCROOT)/Tools/build-hanja-db.swift",
+			);
+			name = "Build the Hanja dictionary";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/hanja_dict.db",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "env -u SDKROOT xcrun --sdk macosx swift \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\" \"$OBJROOT/unihan\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4A110000000000000000000D /* Sources */ = {

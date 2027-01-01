@@ -147,12 +147,13 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 
 ### 4.5 한자 변환 (P0)
 - 한글 모드에서만 동작. 조합 완료 또는 조합 중 상태에서 변환 트리거 (기본: `Option + Return`, 한자 키)
-- `IMKCandidates` 후보 창 — 단일 행 스테핑 / 다중 행 선택 가능
-- 숫자 키(1~9) 직접 선택, 방향키 이동, Esc 취소
+- 목록형 후보 창 — 한 쪽에 9개, 글자마다 훈음 표시. `IMKCandidates` 대신 직접 그린 패널(`CandidateWindow`)을 쓴다 (훈음 배치와 다크 모드를 시안대로 맞추기 위해)
+- 숫자 키(1~9) 직접 선택, ↑↓ 이동, ←→ 쪽 넘김, Return 또는 클릭으로 선택, Esc 취소
+- 기본 순서: `hanja_hun.tsv`에 적힌 순서 → 두음법칙으로 음이 바뀐 글자 → 훈이 없는 KS X 1001 → KS X 1002
 - 사용 빈도 학습 기반 후보 정렬 (로컬 저장, 네트워크 전송 없음)
 - 후보에 음과 훈을 함께 표시한다. 훈 데이터가 없는 글자는 음만 표시한다 (§8.3)
 - **v1.0은 글자 단위 변환이다.** 단어 사전은 넣지 않는다 (§8.3)
-- 단어 학습 — 사용자가 이어서 변환해 확정한 글자들(예: "대한민국" → 大韓民國)을 단어로 기억해 다음부터 후보로 제시한다. 기기 안에만 저장하고, 환경설정에서 지울 수 있다
+- 단어 학습 (아직 구현 전. 이미 확정한 글자를 읽고 바꿔야 해서 앱별 동작 확인이 먼저다) — 사용자가 이어서 변환해 확정한 글자들(예: "대한민국" → 大韓民國)을 단어로 기억해 다음부터 후보로 제시한다. 기기 안에만 저장하고, 환경설정에서 지울 수 있다
 
 ### 4.6 환경설정 (P1)
 - 메뉴 막대 아이콘 없이 별도 Preferences 창. 설정은 `UserDefaults`에 저장한다
@@ -324,7 +325,8 @@ HanTa-IME-macOS/
 │   ├── HanTaInputController.swift   # 키 이벤트 훅 · marked text · commit
 │   ├── ModeController.swift         # 언어 모드 상태 · 전환 키 판정 (§4.4, §4.8)
 │   ├── Edition.swift                # 제품이 제공하는 언어 모드 목록 (§2.1)
-│   ├── CandidateController.swift    # IMKCandidates 후보 창
+│   ├── CandidateWindow.swift        # 목록형 후보 창 (직접 그린 패널)
+│   ├── HanjaStore.swift             # 사전 조회와 사용 빈도 저장
 │   ├── ClientProfile.swift          # 앱별 호환 프로파일 (§8.1)
 │   ├── SafetyValve.swift            # 비상 패스스루 스위치 (§8.4)
 │   └── Info.plist
@@ -352,7 +354,7 @@ HanTa-IME-macOS/
 │   ├── InfoPlist.xcstrings          # 입력 소스 이름 번역 (§4.9)
 │   ├── hanta_icon.png
 │   ├── hanja_hun.tsv                # 직접 작성한 훈 데이터 (§8.3)
-│   └── hanja_dict.db                # 빌드 시 생성 (§8.3)
+│   └── hanja_dict.db                # 빌드 시 앱 번들 안에만 생성 (§8.3)
 ├── Tools/
 │   ├── build-hanja-db.swift         # Unihan 음 + hanja_hun.tsv → SQLite 변환 스크립트
 │   └── check-permissions.sh         # 금지 심볼·plist·entitlement 검사 (§5.4)
@@ -400,7 +402,7 @@ HanTa-IME-macOS/
 | **M0. 부트스트랩** | Xcode 프로젝트, HanTaEngine 패키지 분리, Info.plist, IMKServer 기동, 자동 배포 스크립트, `SafetyValve` 골격, `check-permissions.sh` | 입력 소스 목록에 HanTa가 뜨고, CI 권한 검사가 통과 |
 | **M1. 영문 입력 + 모드 전환** | 패스스루 영문 입력, `ModeController`, `Shift+Space` 전환, `TextClient` 어댑터 | HanTa만 선택한 상태로 영문 문서를 끝까지 작성 가능. 한/영 키 keyCode 확정 |
 | **M2. 한글 오토마타** | `HangulAutomaton` + XCTest 스위트 | 두벌식 전 조합·겹받침·역조합 테스트 100% 통과 |
-| **M3. 한자 변환** | SQLite 사전 빌드 파이프라인 + `IMKCandidates` 후보 창 | 글자 단위 변환이 Safari·Xcode·Pages에서 동작 |
+| **M3. 한자 변환** | SQLite 사전 빌드 파이프라인 + 목록형 후보 창 | 글자 단위 변환이 Safari·Xcode·Pages에서 동작 |
 | **M4. 안정화** | 호환성 매트릭스, 앱별 모드 기억, 다국어 UI(§4.9), 크래시 로깅, XCUITest 회귀 스위트 | 주요 앱 10종에서 조합 유실·중복 입력 0건. 한국어·영어·중국어(간체·번체)·일본어 문구 누락 0건 |
 | **M5. HanTa v1.0 릴리스** | 코드 서명·공증, README, 설치 가이드 | Gatekeeper 경고 없이 설치되고, **권한 대화상자 0회** |
 | **M6. HanTa Global v1.0** | `HanTaGlobal` 타깃, 입력 언어 추가(§4.8 배열형), 글로벌 아이콘, 별도 pkg | §4.8 검증 항목 통과. 프랑스어·러시아어 배열로 입력 가능. 기본 앱과 함께 설치해도 서로 간섭하지 않음. M5의 완료 기준도 모두 충족 |
@@ -518,11 +520,12 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
 
 **해결책**
 1. **라이선스가 명확한 원본만 사용** — Unicode Consortium의 **Unihan Database**(한국 한자음 필드 포함, Unicode 라이선스로 재배포 가능)를 음의 소스로 삼는다. 필요 시 KS X 1001 한자 목록으로 범위를 제한한다.
-2. **원본을 저장소에 넣지 않는다** — `Tools/build-hanja-db.swift`가 빌드 타임에 원본을 내려받아 SHA-256 체크섬을 검증하고 `hanja_dict.db`를 생성한다. 저장소에는 스크립트와 체크섬만 커밋한다. **네트워크 접근이 빌드 타임에만 존재하고 런타임 앱에는 없다는 점이 §5의 네트워크 무권한과 양립하는 핵심이다.**
+2. **원본을 저장소에 넣지 않는다** — `Tools/build-hanja-db.swift`가 빌드 타임에(Xcode의 Run Script 단계) 원본을 내려받아 SHA-256 체크섬을 검증하고 `hanja_dict.db`를 생성한다. 저장소에는 스크립트와 체크섬만 커밋한다. **네트워크 접근이 빌드 타임에만 존재하고 런타임 앱에는 없다는 점이 §5의 네트워크 무권한과 양립하는 핵심이다.**
 3. **출처 문서화** — `NOTICE` 파일에 데이터 출처·라이선스 전문·변환 방식을 기록하고 앱 About에서 링크한다.
 4. **훈은 직접 작성한다** — 교육용 기초 한자 1,800자부터 시작하고, 훈이 없는 글자는 음만 표시한다. 작성 규칙은 다음과 같다.
    - 다른 사전이나 데이터 파일을 통째로 또는 기계적으로 옮기지 않는다. `hanja.txt`도 마찬가지다.
    - 널리 통용되는 대표 훈을 한 글자에 하나씩, 짧게 적는다 (예: 漢 → `한수`).
+   - 1,800자 목록은 Unihan의 `kKoreanEducationHanja`를 따른다. 훈이 빠진 글자나 Unihan에 없는 음이 있으면 빌드가 실패한다.
    - 참고한 자료를 PR 설명에 적는다. 기여한 훈 데이터도 저장소와 같은 `MIT OR Apache-2.0`이다.
 5. **단어 사전은 별도 취급** — v1.0에서는 사용자 학습 데이터만으로 시작하고(§4.5), 외부 단어 사전 번들은 라이선스 확보 후 별도 릴리스로 분리한다.
 

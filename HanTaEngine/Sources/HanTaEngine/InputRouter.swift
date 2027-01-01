@@ -32,6 +32,8 @@ public enum KeyInput: Equatable, Sendable {
 public struct InputState: Equatable, Sendable {
     public var mode: InputMode
     public var composition: Composition
+    /// The open candidate list. It always belongs to `composition`.
+    public internal(set) var conversion: Conversion?
     /// True between pressing right Command alone and releasing it, as long as no other key was pressed.
     var rightCommandIsAlone = false
 
@@ -47,6 +49,8 @@ public struct InputResult: Equatable, Sendable {
     public var commit: String
     /// True when the key must not reach the app.
     public var isConsumed: Bool
+    /// The Hanja that was just chosen, for learning.
+    public var chosen: Hanja?
 }
 
 /// Decides what every key does: whether HanTa consumes it, what gets committed and what is being composed.
@@ -55,25 +59,97 @@ public struct InputResult: Equatable, Sendable {
 /// |---|---|---|
 /// | Switch key | commit, switch | switch |
 /// | Jamo key, with or without Shift | compose, consume | pass |
+/// | Option+Return while composing | open the Hanja candidates, consume | – |
 /// | Delete while composing | remove one jamo, consume | – |
 /// | With Command, Control or Option | commit, pass | pass |
 /// | Anything else (Space, Return, arrows, digits, punctuation) | commit, pass | pass |
+///
+/// While the candidates are open, these keys are consumed. Any other key closes the list and then acts as above.
+///
+/// | Key | Effect |
+/// |---|---|
+/// | 1 to 9 | choose from the page |
+/// | Return, Enter | choose the selected one |
+/// | Up, Down | move the selection |
+/// | Left, Right, Page Up, Page Down | turn the page |
+/// | Esc, Delete, Option+Return | close the list and keep composing |
 public enum InputRouter {
-    public static func handle(_ input: KeyInput, state: InputState, switchKey: SwitchKey) -> InputResult {
+    /// - Parameter candidates: looks up the Hanja for a reading, in the order to show them.
+    public static func handle(
+        _ input: KeyInput, state: InputState, switchKey: SwitchKey, candidates: (String) -> [Hanja] = { _ in [] }
+    ) -> InputResult {
         switch input {
         case .modifiersChanged(let keyCode, let modifiers):
             return modifiersChanged(keyCode: keyCode, modifiers: modifiers, state: state, switchKey: switchKey)
         case .keyDown(let keyCode, let modifiers):
+            if let result = convert(keyCode: keyCode, modifiers: modifiers, state: state, candidates: candidates) {
+                return result
+            }
+            var state = state
+            state.conversion = nil
             return keyDown(keyCode: keyCode, modifiers: modifiers, state: state, switchKey: switchKey)
         }
+    }
+
+    /// Replaces the composition with a candidate, by its index in the whole list.
+    public static func choose(_ index: Int, state: InputState) -> InputResult {
+        guard let conversion = state.conversion, conversion.candidates.indices.contains(index) else {
+            return InputResult(state: state, commit: "", isConsumed: true)
+        }
+        let hanja = conversion.candidates[index]
+        var result = flush(state)
+        result.commit = hanja.character
+        result.isConsumed = true
+        result.chosen = hanja
+        return result
     }
 
     /// Ends the composition, for focus changes and whenever HanTa stops handling keys.
     public static func flush(_ state: InputState) -> InputResult {
         var next = state
         next.composition = Composition()
+        next.conversion = nil
         next.rightCommandIsAlone = false
         return InputResult(state: next, commit: state.composition.text, isConsumed: false)
+    }
+
+    /// Keys that open or drive the candidate list. Returns nil for every other key.
+    private static func convert(
+        keyCode: UInt16, modifiers: KeyModifiers, state: InputState, candidates: (String) -> [Hanja]
+    ) -> InputResult? {
+        var state = state
+        state.rightCommandIsAlone = false
+        let isTrigger = keyCode == KeyCode.return && modifiers == .option
+
+        guard var conversion = state.conversion else {
+            guard isTrigger, state.mode == .hangul, !state.composition.isEmpty else { return nil }
+            // Without candidates the key still must not insert a line break in the middle of a word.
+            state.conversion = Conversion(candidates: candidates(state.composition.text))
+            return InputResult(state: state, commit: "", isConsumed: true)
+        }
+
+        if isTrigger {
+            state.conversion = nil
+            return InputResult(state: state, commit: "", isConsumed: true)
+        }
+        guard modifiers.isEmpty else { return nil }
+        if let digit = KeyCode.digits[keyCode] {
+            let index = conversion.pageRange.lowerBound + digit - 1
+            return choose(conversion.pageRange.contains(index) ? index : -1, state: state)
+        }
+        switch keyCode {
+        case KeyCode.return, KeyCode.keypadEnter: return choose(conversion.selected, state: state)
+        case KeyCode.upArrow: conversion.move(by: -1)
+        case KeyCode.downArrow: conversion.move(by: 1)
+        case KeyCode.leftArrow, KeyCode.pageUp: conversion.turnPage(by: -1)
+        case KeyCode.rightArrow, KeyCode.pageDown: conversion.turnPage(by: 1)
+        case KeyCode.escape, KeyCode.delete:
+            state.conversion = nil
+            return InputResult(state: state, commit: "", isConsumed: true)
+        default: return nil
+        }
+        state.conversion = conversion
+        return InputResult(state: state, commit: "", isConsumed: true)
     }
 
     private static func keyDown(

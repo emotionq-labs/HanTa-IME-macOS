@@ -24,7 +24,8 @@ final class HanTaInputController: IMKInputController {
         }
 
         state.mode = modes.mode
-        let result = InputRouter.handle(input, state: state, switchKey: modes.switchKey)
+        let result = InputRouter.handle(
+            input, state: state, switchKey: modes.switchKey, candidates: HanjaStore.shared.candidates)
         apply(result, to: client)
         if result.state.mode != modes.mode {
             modes.mode = result.state.mode
@@ -45,17 +46,30 @@ final class HanTaInputController: IMKInputController {
         if let client = IMKTextClient(sender) { commit(to: client) }
     }
 
+    private func choose(_ index: Int) {
+        guard let client = IMKTextClient(client()) else { return }
+        apply(InputRouter.choose(index, state: state), to: client)
+    }
+
     private func commit(to client: TextClient) {
         apply(InputRouter.flush(state), to: client)
     }
 
     private func apply(_ result: InputResult, to client: TextClient) {
         let wasComposing = !state.composition.isEmpty
+        let previousConversion = state.conversion
         state = result.state
         // Inserting text replaces the composition on screen, so the old one needs no separate removal.
         if !result.commit.isEmpty { client.insert(result.commit) }
         if !state.composition.isEmpty || (wasComposing && result.commit.isEmpty) {
             client.showComposition(state.composition.text)
+        }
+        if let chosen = result.chosen { HanjaStore.shared.record(chosen) }
+        guard state.conversion != previousConversion else { return }
+        if let conversion = state.conversion {
+            CandidateWindow.shared.show(conversion, near: client.cursorRect()) { [weak self] in self?.choose($0) }
+        } else {
+            CandidateWindow.shared.hide()
         }
     }
 }

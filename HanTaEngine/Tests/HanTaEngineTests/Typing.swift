@@ -11,6 +11,7 @@ struct Typist {
 
     var state = InputState()
     var switchKey = SwitchKey.shiftSpace
+    var candidates: (String) -> [Hanja] = { _ in [] }
     /// What the document would contain, without the composition.
     var document = ""
     /// Keys that reached the app.
@@ -37,7 +38,7 @@ struct Typist {
 
     @discardableResult
     mutating func send(_ input: KeyInput) -> InputResult {
-        let result = InputRouter.handle(input, state: state, switchKey: switchKey)
+        let result = InputRouter.handle(input, state: state, switchKey: switchKey, candidates: candidates)
         document += result.commit
         state = result.state
         return result

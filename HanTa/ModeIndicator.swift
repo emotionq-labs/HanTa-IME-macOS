@@ -41,10 +41,10 @@ final class ModeIndicator {
     }()
 
     func show(_ mode: InputMode, near cursor: NSRect?) {
-        guard let cursor, let screen = NSScreen.screens.first(where: { $0.frame.intersects(cursor.insetBy(dx: -1, dy: 0)) })
-        else { return }
+        guard let cursor, let screen = NSScreen.containing(cursor) else { return }
         label.stringValue = mode == .hangul ? "한" : "A"
-        panel.setFrameOrigin(Self.origin(cursor: cursor, visible: screen.visibleFrame))
+        panel.setFrameOrigin(NSRect.origin(
+            near: cursor, x: cursor.minX - Self.size.width / 2, size: Self.size, gap: Self.gap, in: screen.visibleFrame))
         panel.orderFrontRegardless()
 
         hideTimer?.invalidate()
@@ -57,12 +57,5 @@ final class ModeIndicator {
         hideTimer?.invalidate()
         hideTimer = nil
         panel.orderOut(nil)
-    }
-
-    /// Below the cursor, or above it at the bottom edge of the screen.
-    static func origin(cursor: NSRect, visible: NSRect) -> NSPoint {
-        let x = min(max(cursor.minX - size.width / 2, visible.minX), visible.maxX - size.width)
-        let below = cursor.minY - gap - size.height
-        return NSPoint(x: x, y: below >= visible.minY ? below : cursor.maxY + gap)
     }
 }

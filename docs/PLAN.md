@@ -634,8 +634,8 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
 5. 프로젝트를 만들 때 `Config/*.xcconfig`로 이름·Bundle ID·버전을 분리한다. `HanTaGlobal` 타깃 자체는 M6에서 추가한다 (§2.1)
 6. **M1** — 영문 패스스루 + `Shift+Space` 전환 구현 후 즉시 dogfooding 시작. 한/영 키 keyCode 실기 확정
 7. `Tools/build-hanja-db.swift` 프로토타입과 교육용 기초 한자 1,800자의 훈 작성 시작 (§8.3)
-8. ~~`docs/SETUP.md` 작성~~ — 완료. `docs/COMPATIBILITY.md`는 Safari·Xcode·Pages를 채웠고 나머지 7종이 남았다
-9. ~~오픈소스 준비물~~ — `LICENSE-MIT`·`LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 **작성 완료**. 남은 것은 `CODE_OF_CONDUCT.md`
+8. ~~`docs/SETUP.md` 작성~~ — 완료. `docs/COMPATIBILITY.md`는 Safari·Xcode·Pages·Chrome·VS Code를 채웠고 나머지 5종이 남았다
+9. ~~오픈소스 준비물~~ — `LICENSE-MIT`·`LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 `CODE_OF_CONDUCT.md`(신고는 GitHub 이슈로 받음) **작성 완료**
 10. 저작권 표기 확정 — `Copyright (C) 2026 EmotionQ Labs`를 NOTICE·About 화면에 일관되게 적용
 
 ---

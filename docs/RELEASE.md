@@ -191,7 +191,7 @@ shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
 |---|---|---|
 | `README.md` | ✅ | 설치·사용·권한 정책 |
 | `LICENSE-MIT` · `LICENSE-APACHE` | ✅ | MIT OR Apache-2.0 이중 라이선스 전문 |
-| `NOTICE` | ✅ | Unihan 출처·Unicode 라이선스 고지 |
+| `NOTICE` | ✅ | Unihan 출처·Unicode 라이선스 고지, 훈 데이터는 직접 작성 |
 | `CONTRIBUTING.md` | ✅ | 두 가지 원칙 · 브랜치 규칙 · DCO |
 | `SECURITY.md` | ✅ | 한타가 할 수 없는 일 · 직접 검증법 · 비공개 제보 경로 |
 | `.github/workflows/dco.yml` | ✅ | 모든 커밋의 `Signed-off-by` 검사 |

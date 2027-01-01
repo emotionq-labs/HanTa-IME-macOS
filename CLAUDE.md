@@ -68,7 +68,9 @@ Decisions that span several files:
   `replacementRange`.
 - IMK finds the controller by name: annotate it `@objc(HanTaInputController)`. Read `InputMethodConnectionName` from
   `Info.plist` instead of repeating the string; a mismatch keeps the input source from appearing or receiving keys.
-- `hanja_dict.db` is generated at build time from Unihan (SHA-256 verified) and never committed. Network access exists
+- Hanja data (PLAN §8.3): readings come from Unihan; glosses (훈) are written by hand in `Resources/hanja_hun.tsv`. Never
+  import libhangul's `hanja.txt` or another dictionary, and v1.0 ships no word dictionary.
+- `hanja_dict.db` is generated at build time from both (Unihan is SHA-256 verified) and never committed. Network access exists
   only in that build step.
 
 ## Workflow

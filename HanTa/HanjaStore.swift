@@ -8,8 +8,6 @@ final class HanjaStore {
         dictionary: Bundle.main.url(forResource: "hanja_dict", withExtension: "db").flatMap(HanjaDictionary.init),
         defaults: .standard)
 
-    private static let countsKey = "HanTaHanjaCounts"
-
     private let dictionary: HanjaDictionary?
     private let defaults: UserDefaults
 
@@ -20,16 +18,22 @@ final class HanjaStore {
     }
 
     func candidates(for reading: String) -> [Hanja] {
-        frequency.sorted(dictionary?.candidates(for: reading) ?? [])
+        let candidates = dictionary?.candidates(for: reading) ?? []
+        return learns ? frequency.sorted(candidates) : candidates
     }
 
     func record(_ hanja: Hanja) {
+        guard learns else { return }
         var frequency = frequency
         frequency.record(hanja)
-        defaults.set(frequency.counts, forKey: Self.countsKey)
+        defaults.set(frequency.counts, forKey: Preference.hanjaCounts)
     }
 
+    func forgetAll() { defaults.removeObject(forKey: Preference.hanjaCounts) }
+
+    private var learns: Bool { defaults.isOnByDefault(Preference.learnsHanja) }
+
     private var frequency: FrequencyStore {
-        FrequencyStore(counts: defaults.dictionary(forKey: Self.countsKey) as? [String: Int] ?? [:])
+        FrequencyStore(counts: defaults.dictionary(forKey: Preference.hanjaCounts) as? [String: Int] ?? [:])
     }
 }

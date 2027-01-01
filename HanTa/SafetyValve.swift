@@ -8,19 +8,20 @@ import os
 final class SafetyValve {
     static let shared = SafetyValve(defaults: .standard)
 
-    private static let safeModeKey = "HanTaSafeMode"
     private static let launchesKey = "HanTaUncleanLaunches"
 
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults) { self.defaults = defaults }
 
-    var isOn: Bool { defaults.bool(forKey: Self.safeModeKey) }
+    var isOn: Bool { defaults.bool(forKey: Preference.safeMode) }
+
+    func toggle() { defaults.set(!isOn, forKey: Preference.safeMode) }
 
     func recordLaunch(at now: Date = Date()) {
         var detector = storedDetector()
         if detector.recordLaunch(at: now) {
-            defaults.set(true, forKey: Self.safeModeKey)
+            defaults.set(true, forKey: Preference.safeMode)
             Logger.hanta.error("HanTa kept crashing, so safe mode is now on")
         }
         store(detector)

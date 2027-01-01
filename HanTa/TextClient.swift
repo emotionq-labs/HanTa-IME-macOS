@@ -3,6 +3,8 @@ import InputMethodKit
 
 /// The only way HanTa talks to the app being typed into. All direct `IMKTextInput` calls stay in this file.
 protocol TextClient {
+    /// Bundle ID of the app.
+    var app: String? { get }
     func insert(_ text: String)
     /// Shows the composition underlined at the cursor. An empty string removes it.
     func showComposition(_ text: String)
@@ -20,6 +22,8 @@ struct IMKTextClient: TextClient {
         guard let client = sender as? any IMKTextInput else { return nil }
         self.client = client
     }
+
+    var app: String? { client.bundleIdentifier() }
 
     func insert(_ text: String) {
         client.insertText(text, replacementRange: Self.atCursor)

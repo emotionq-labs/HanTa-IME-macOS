@@ -27,6 +27,8 @@ jobs:
           swift test --package-path HanTaEngine
       - name: Check that no generated Hanja data is committed
         run: test -z "$(git ls-files '*.db' '*Unihan*')"
+      - name: Check that every string is translated
+        run: Tools/check-strings.py
       - name: Build HanTa
         run: |
           xcodebuild -project HanTa.xcodeproj -scheme HanTa -configuration Release \

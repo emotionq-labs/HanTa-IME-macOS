@@ -78,6 +78,6 @@ Decisions that span several files:
 - Required checks are `test (macos-15)` and `branch-policy`. Renaming the CI job or changing its OS blocks every merge.
   The `test` job passes without running anything while `HanTaEngine/Package.swift` is missing.
 - Every commit needs `Signed-off-by` (`git commit -s`); the DCO workflow checks it.
-- The license is GPLv3, unlike the MIT/Apache-2.0 sibling projects MasterQ and LyricQ. New source files need the header
-  given in `CONTRIBUTING.md`; third-party data must be recorded in `NOTICE`.
+- The license is `MIT OR Apache-2.0`, the same as MasterQ and LyricQ. Source files need no license header. Third-party
+  data must be recorded in `NOTICE`.
 - Documentation is in Korean.

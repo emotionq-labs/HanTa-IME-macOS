@@ -13,7 +13,6 @@
 - [ ] `swift test --package-path HanTaEngine` 통과
 - [ ] 권한을 요구하는 API를 추가하지 않았습니다 ([CONTRIBUTING.md](../CONTRIBUTING.md) 참고)
 - [ ] `HanTaEngine`에 AppKit / InputMethodKit 의존을 추가하지 않았습니다
-- [ ] 새 소스 파일에 GPLv3 헤더를 넣었습니다
 
 ## 테스트한 환경
 

@@ -105,31 +105,9 @@ CI가 PR의 모든 커밋을 검사합니다.
 
 ## 라이선스
 
-한타는 **GPLv3** 로 배포됩니다. 기여한 코드도 같은 라이선스로 배포됩니다.
+한타는 **MIT OR Apache-2.0** 이중 라이선스로 배포됩니다. 기여하면 기여물이 같은 이중 라이선스로 제공되는 데 동의한 것으로 봅니다.
 
-**왜 GPLv3인가** — 입력기는 사용자의 모든 키 입력을 보는 위치에 있습니다. 한타의 가치는 "권한을 요구하지 않고, 소스를 검증할 수 있다"는 데 있는데, 관대한 라이선스로는 이 성질이 파생물로 이어지지 않습니다. 누군가 한타를 포크해 키로거를 넣고 소스를 닫은 채 배포할 수 있기 때문입니다. GPLv3는 한타에서 파생된 입력기도 반드시 소스를 공개하게 만듭니다.
-
-새 소스 파일을 추가할 때는 다음 헤더를 넣어 주세요.
-
-```swift
-//
-//  HanTa — Mac을 위한 한글·한자 입력기
-//  Copyright (C) 2026 EmotionQ Labs
-//
-//  This program is free software: you can redistribute it and/or modify
-//  it under the terms of the GNU General Public License as published by
-//  the Free Software Foundation, either version 3 of the License, or
-//  (at your option) any later version.
-//
-//  This program is distributed in the hope that it will be useful,
-//  but WITHOUT ANY WARRANTY; without even the implied warranty of
-//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//  GNU General Public License for more details.
-//
-//  You should have received a copy of the GNU General Public License
-//  along with this program.  If not, see <https://www.gnu.org/licenses/>.
-//
-```
+소스 파일에 라이선스 헤더를 넣을 필요는 없습니다.
 
 ## 행동 강령
 

@@ -68,6 +68,8 @@ swift test --package-path HanTaEngine
 
 릴리스는 `release/X.Y.Z`를 `main`에 병합하고 그 merge commit에 annotated tag `vX.Y.Z`를 단 뒤, `chore/backmerge-vX.Y.Z` PR로 `develop`에 되돌립니다. 서명과 공증은 [릴리스 절차](docs/RELEASE.md)를 참고하세요.
 
+**HanTa Global은 따로 릴리스합니다.** 이름에 `global-`을 붙여 `release/global-X.Y.Z`, `hotfix/global-X.Y.Z`, 태그 `global-vX.Y.Z`, `chore/backmerge-global-vX.Y.Z`를 씁니다. 두 제품은 같은 `develop`과 `main`을 쓰며 글로벌 전용 브랜치는 없습니다. 글로벌에만 필요한 코드는 `HanTaGlobal/`에 둡니다.
+
 ## 좋은 버그 리포트
 
 입력기 버그는 재현 정보가 없으면 고칠 수 없습니다. 다음을 꼭 적어 주세요.
@@ -76,7 +78,8 @@ swift test --package-path HanTaEngine
 - 문제가 생긴 앱과 번들 ID (예: VS Code, `com.microsoft.VSCode`)
 - **입력한 키 순서** (예: `d`, `k`, `s`, `s`, `u`, `d`)
 - 기대한 결과와 실제 결과
-- 어떤 언어 모드였는지 (한글, 영문, 추가한 언어)
+- 한타인지 HanTa Global인지
+- 어떤 언어 모드였는지 (한글, 영문, Global에서 추가한 언어)
 
 ## 개발자 원산지 증명 (DCO)
 

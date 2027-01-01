@@ -59,7 +59,7 @@ GitHub의 [Security Advisory](https://github.com/EmotionQ-Labs/HanTa-IME-macOS/s
 
 ## 지원 버전
 
-최신 릴리스와 그 직전 마이너 버전에 보안 수정을 제공합니다.
+한타와 HanTa Global 각각의 최신 릴리스와 그 직전 마이너 버전에 보안 수정을 제공합니다.
 
 ## 배포 채널
 

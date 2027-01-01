@@ -12,7 +12,7 @@ The repository holds documents and GitHub workflows. `HanTaEngine/`, `HanTa.xcod
 intended product, not the current state. Update this section as milestones land.
 
 - `docs/PLAN.md`: the design. Read the relevant section before implementing; §6.2 is the target layout, §7 the milestones
-  (M0 bootstrap → M1 Latin + mode switch → M2 Hangul automaton → M3 Hanja → M4 stabilization → M5 release), §10 next actions.
+  (M0 bootstrap → M1 Latin + mode switch → M2 Hangul automaton → M3 Hanja → M4 stabilization → M5 HanTa release → M6 HanTa Global), §10 next actions.
 - `docs/RELEASE.md`: signing, notarization, pkg build, and the manual checks that block a release.
 
 ## Commands
@@ -60,9 +60,12 @@ Decisions that span several files:
   `false`, so the system layout produces the text (dead keys, Option characters, Dvorak). Safe mode and secure input
   (`IsSecureEventInputEnabled()`) pass keys through too.
 - Map Hangul by physical `keyCode`, not by `characters`; otherwise Dvorak and Colemak users get a broken layout.
-- Languages are modes inside one input source (PLAN §4.8). Layout languages (English, French, Russian) pass keys through after
-  `overrideKeyboard(withKeyboardNamed:)`; restore the base layout when returning to Hangul or entering safe mode.
-  Composed languages implement `Composer` in `HanTaEngine`; v1.0 has Hangul only.
+- Two products from one codebase (PLAN §2.1): `HanTa` has Hangul, Hanja and Latin only; `HanTaGlobal` adds input languages and is
+  released separately (`release/global-X.Y.Z`, tag `global-vX.Y.Z`, never marked Latest). Global-only files live in
+  `HanTaGlobal/` and must not join the `HanTa` target; do not hide them behind a runtime flag. There is no global branch.
+- In HanTa Global, languages are modes inside one input source (PLAN §4.8). Layout languages (French, Russian) pass keys through
+  after `overrideKeyboard(withKeyboardNamed:)`; restore the base layout when returning to Hangul or entering safe mode.
+  Composed languages implement `Composer` in `HanTaEngine`; only Hangul exists in v1.0.
 - UI text lives in String Catalogs: ko, en, zh-Hans, zh-Hant, ja (PLAN §4.9). Never hard-code it or return it from the engine.
 - Detect mode-switch keys only from events IMK delivers, by adding `flagsChanged` to `recognizedEvents`. Commit any
   composition before switching modes.

@@ -18,15 +18,16 @@ macOS 기본 한글 입력기는 안정적이지만 한자 변환 UX, 조합 규
 ### 1.3 목표 (Goals)
 - macOS 시스템 입력 소스로 정식 등록되어 모든 앱에서 안정 동작
 - **하나의 입력 소스에서 한글과 영문을 모두 입력** — 입력 소스를 바꿔 가며 쓰지 않아도 된다
-- **다른 언어도 같은 입력 소스 안에 추가** — 키보드 배열만으로 쓰는 언어(프랑스어·독일어·러시아어 등)는 v1.0부터, 조합이 필요한 언어는 같은 구조 위에 나중에 더한다 (§4.8)
-- **앱 화면의 다국어 지원** — v1.0은 한국어·영어·중국어(간체·번체)·일본어, 이후 언어를 더 추가할 수 있다 (§4.9)
+- **제품을 둘로 나눈다** — 기본 앱 **HanTa**는 한글·한자·영문 입력만 담고, 다른 입력 언어는 별도로 릴리스하는 **HanTa Global**에 담는다 (§2.1, §4.8)
+- **앱 화면의 다국어 지원** — 두 제품 모두 v1.0은 한국어·영어·중국어(간체·번체)·일본어, 이후 언어를 더 추가할 수 있다 (§4.9)
 - 두벌식 기준 한글 오토마타를 100% 자체 구현 (외부 IME 엔진 의존 없음)
 - 한글 → 한자 변환을 **빠르고 방해되지 않는** 후보 창 UX로 제공
 - **어떤 시스템 권한도 요구하지 않는다** — 설치 후 TCC 권한 대화상자가 단 한 번도 뜨지 않는 것을 릴리스 조건으로 삼는다 (§5)
 - 조합 로직을 순수 Swift 라이브러리로 분리해 XCTest로 전수 검증
 
 ### 1.4 비목표 (Non-Goals) — v1.0 기준
-- 일본어·중국어 등 **변환 엔진과 사전이 필요한 언어**의 입력 — 구조는 열어 두되(§4.8) v1.0에는 넣지 않는다
+- 일본어·중국어 등 **변환 엔진과 사전이 필요한 언어**의 입력 — HanTa Global에 구조는 열어 두되(§4.8) 두 제품의 v1.0에는 넣지 않는다
+- **기본 앱의 입력 언어 추가** — 기본 앱은 한글·한자·영문으로 고정한다. 다른 언어는 HanTa Global에서만 제공한다 (§2.1)
 - 예측 입력 / AI 자동완성
 - iOS·iPadOS 키보드 확장 (**macOS 전용 프로젝트**)
 - 세벌식(390/최종) 전면 지원 — v1.1 이후 검토
@@ -45,6 +46,25 @@ macOS 기본 한글 입력기는 안정적이지만 한자 변환 UX, 조합 규
 | Repository | `HanTa-IME-macOS` |
 | Bundle ID | `io.github.emotionq.inputmethod.HanTa` |
 | Connection Name | `HanTa_Connection` |
+
+### 2.1 제품 구성 — HanTa와 HanTa Global
+
+| | **HanTa** (기본) | **HanTa Global** |
+|---|---|---|
+| 입력 | 한글, 한자, 영문 | 기본 앱의 모든 입력 + 사용자가 추가하는 언어 (§4.8) |
+| 앱 화면 언어 | 한국어·영어·중국어(간체·번체)·일본어 (§4.9) | 같음 |
+| 표시 이름 | 한타 / HanTa | 한타 Global / HanTa Global |
+| Bundle ID | `io.github.emotionq.inputmethod.HanTa` | `io.github.emotionq.inputmethod.HanTaGlobal` |
+| Connection Name | `HanTa_Connection` | `HanTaGlobal_Connection` |
+| 배포 파일 | `HanTa-X.Y.Z.pkg` | `HanTa-Global-X.Y.Z.pkg` |
+| 버전 · 태그 | `vX.Y.Z` | `global-vX.Y.Z` (버전 번호는 따로 올린다) |
+| Homebrew Cask | `hanta` | `hanta-global` |
+| 첫 릴리스 | M5 | M6 |
+
+- **저장소와 소스는 하나다.** 글로벌용 브랜치나 포크를 두지 않고 Xcode 타깃만 나눈다 (§6.2). 한글 엔진의 버그를 한 번만 고치기 위해서다.
+- **기본 앱에는 글로벌 전용 코드가 들어가지 않는다.** 실행 중에 기능을 숨기는 방식이 아니라, 해당 파일을 기본 타깃에 넣지 않는다.
+- 두 앱은 서로 다른 입력 소스라 함께 설치할 수 있다. 다만 **설정과 한자 변환 기록은 공유하지 않는다.** 샌드박스에서 공유하려면 App Group entitlement가 필요하고, 이는 §5.4에 어긋난다.
+- 무권한 원칙(§5)과 릴리스 차단 조건은 두 제품에 똑같이 적용한다.
 
 ### 네이밍 중복 검증 결과
 - **macOS 입력기/IME 분야: 중복 없음.** 기존 프로젝트는 구름(Gureum), 바람(Baram), 하늘(Haneul), 닥스환(Dachshwan) 계열.
@@ -69,7 +89,7 @@ macOS 기본 한글 입력기는 안정적이지만 한자 변환 UX, 조합 규
 
 ### 4.1 입력 모드 구조 (P0)
 
-HanTa는 **하나의 입력 소스** 안에 기본으로 두 개의 모드를 가진다. 사용자가 언어를 추가하면 모드가 늘어난다 (§4.8). 사용자는 시스템 입력 소스 목록에서 HanTa 하나만 선택해 두고, 입력기 내부에서 한·영을 오간다.
+HanTa는 **하나의 입력 소스** 안에 두 개의 모드를 가진다. HanTa Global에서는 사용자가 언어를 추가해 모드를 늘릴 수 있다 (§4.8). 사용자는 시스템 입력 소스 목록에서 HanTa 하나만 선택해 두고, 입력기 내부에서 한·영을 오간다.
 
 ```
                  ┌──────────── HanTa 입력 소스 ────────────┐
@@ -138,23 +158,26 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 - 메뉴 막대 아이콘 없이 별도 Preferences 창 (`~/Library/Application Support/HanTa/config.json`)
 - 한·영 전환 키 선택, 변환 단축키, 후보 창 스타일(행/열, 폰트 크기)
 - 앱별 모드 기억 on/off, 한자 변환 기록(사용 빈도·단어) 초기화
-- 입력 언어 추가·삭제·순서 변경 (§4.8), 앱 언어 선택 (§4.9)
+- 앱 언어 선택 (§4.9)
+- HanTa Global만: 입력 언어 추가·삭제·순서 변경 (§4.8)
 
 ### 4.7 향후 (P2)
 - 세벌식 390 / 최종
 - 한자 사전 사용자 확장 (개인 단어 등록)
 - 단어 사전 번들 — 재배포 조건이 확인된 데이터를 확보한 경우에만 (§8.3)
-- 조합이 필요한 입력 언어 (§4.8 조합형)
+- HanTa Global의 조합형 입력 언어 (§4.8)
 - 앱 언어가 한국어가 아닐 때 한자 뜻을 Unihan의 영어 풀이(`kDefinition`)로 표시
 
-### 4.8 입력 언어 추가 (P1)
+### 4.8 입력 언어 추가 — HanTa Global 전용 (M6)
+
+> 이 절의 기능은 모두 HanTa Global에만 있다. 기본 앱은 한글·한자·영문으로 고정한다 (§2.1).
 
 언어 모드를 두 종류로 나눈다. 둘의 구현 비용이 전혀 다르기 때문이다.
 
 | 종류 | 예 | 동작 | 제공 |
 |---|---|---|---|
-| **배열형** | 영어, 프랑스어, 독일어, 스페인어, 러시아어, 그리스어 | macOS에 들어 있는 키보드 레이아웃을 고르고 키를 그대로 통과시킨다 (§4.3과 같은 경로) | v1.0 |
-| **조합형** | 한국어 | 엔진이 키를 받아 글자를 조합한다 | v1.0은 한국어만 |
+| **배열형** | 영어, 프랑스어, 독일어, 스페인어, 러시아어, 그리스어 | macOS에 들어 있는 키보드 레이아웃을 고르고 키를 그대로 통과시킨다 (§4.3과 같은 경로) | Global v1.0 |
+| **조합형** | 한국어 | 엔진이 키를 받아 글자를 조합한다 | Global v1.0은 한국어만 |
 | | 일본어, 중국어, 베트남어(Telex) | 언어별 조합 엔진이 필요하고, 일본어·중국어는 사전도 필요하다 | 이후 검토 |
 
 **배열형의 구현**
@@ -164,7 +187,7 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 - 이 경로는 입력 모니터링 권한이 필요 없고 §5.4의 금지 심볼도 쓰지 않는다.
 
 **조합형의 확장 지점**
-- `HanTaEngine`에 `Composer` 프로토콜을 둔다: `(상태, 키) → (새 상태, 커밋할 문자열)`. 한글 오토마타가 첫 구현이다.
+- `HanTaEngine`에 `Composer` 프로토콜을 둔다: `(상태, 키) → (새 상태, 커밋할 문자열)`. 한글 오토마타가 첫 구현이며, 두 제품이 함께 쓴다.
 - 새 조합형 언어는 세 조건을 모두 채워야 받는다: 재배포 조건이 확인된 데이터(§8.3 기준), 외부 의존성과 네트워크 없음(§5), 해당 언어 사용자의 유지보수 참여.
 - 두 번째 조합형 언어가 실제로 들어오기 전에는 프로토콜을 더 일반화하지 않는다.
 
@@ -174,9 +197,9 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 - 커서 옆 표시와 메뉴 막대 아이콘은 `한`, `A`, `FR`처럼 언어를 나타낸다.
 - 한자 변환은 한국어 모드에서만 동작한다. 앱별 모드 기억은 언어 단위로 동작한다.
 
-**기본값** — 처음에는 한국어와 영문 두 가지만 있다. 언어를 추가하지 않은 사용자에게는 달라지는 것이 없다.
+**기본값** — 처음에는 한국어와 영문 두 가지만 있다. 언어를 추가하지 않으면 기본 앱과 똑같이 동작한다.
 
-> **검증 항목 (M1)**: ① 레이아웃 지정이 앱별로(특히 Electron·터미널) 적용되는가 ② 입력 소스가 한국어(`TISIntendedLanguage: ko`)로 등록된 상태에서 다른 문자(키릴·그리스)도 정상 입력되는가, repertoire에 문자를 더 넣어야 하는가 ③ `Shift`를 떼는 이벤트가 IMK로 빠짐없이 오는가. ③이 불안정하면 세 번째 언어부터는 메뉴에서만 고르게 한다.
+> **검증 항목 (M6 시작 시)**: ① 레이아웃 지정이 앱별로(특히 Electron·터미널) 적용되는가 ② 입력 소스가 한국어(`TISIntendedLanguage: ko`)로 등록된 상태에서 다른 문자(키릴·그리스)도 정상 입력되는가, repertoire에 문자를 더 넣어야 하는가 ③ `Shift`를 떼는 이벤트가 IMK로 빠짐없이 오는가. ③이 불안정하면 세 번째 언어부터는 메뉴에서만 고르게 한다.
 
 ### 4.9 앱 언어 (다국어 UI, P1)
 
@@ -189,6 +212,7 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 | 기본 동작 | macOS의 언어 설정을 따른다. 지원하지 않는 언어면 영어로 표시 |
 | 직접 선택 | 환경설정의 "앱 언어". 한타 자신의 `AppleLanguages` 기본값에만 쓰고, 한타를 다시 시작하면 적용된다 |
 | 문자열 관리 | String Catalog — `Localizable.xcstrings`, 입력 소스 이름은 `InfoPlist.xcstrings` |
+| 적용 제품 | HanTa, HanTa Global 모두. 번역 파일을 함께 쓴다 |
 | 대상 | 환경설정, 입력 메뉴, 후보 창 안내, 안전 모드 안내, `.pkg` 설치 화면 |
 | 대상 아님 | 한자의 훈음(한국어 데이터), `os_log` 메시지(영어), 저장소 문서(한국어) |
 
@@ -251,7 +275,8 @@ IMK 입력기는 시스템이 정식 입력 소스로 인정한 컴포넌트이�
 2. **Info.plist 검사** — `NS...UsageDescription`으로 끝나는 키가 **하나도 없어야** 통과. 권한 요청 문구가 없다는 것은 권한을 요청할 수 없다는 뜻이다.
 3. **Entitlements 검사** — Hardened Runtime과 **App Sandbox를 켜되**, `com.apple.security.network.client`를 포함한 어떤 추가 entitlement도 없어야 통과.
    > **App Sandbox는 무권한 원칙의 증명이다.** 샌드박스가 켜진 입력기는 시스템 전역 키보드 접근이 OS 차원에서 봉쇄된다. "키로거가 아니다"를 코드 리뷰가 아니라 운영체제가 보증하게 만드는 장치이므로, 켤 수 있다면 반드시 켠다 (§7.2).
-4. **설치 후 검증** — 릴리스 체크리스트에 "새 사용자 계정에서 설치 → 한글·영문·한자 입력 → 권한 대화상자 0회"를 포함한다.
+4. **제품 경계 검사** — 기본 앱의 바이너리에 글로벌 전용 코드(`LayoutCatalog`)가 없어야 통과. 1~3번 검사는 두 앱에 모두 실행한다.
+5. **설치 후 검증** — 릴리스 체크리스트에 "새 사용자 계정에서 설치 → 한글·영문·한자 입력 → 권한 대화상자 0회"를 포함한다.
 
 ### 5.5 보안 입력 필드 처리
 
@@ -284,6 +309,8 @@ IMK 입력기는 시스템이 정식 입력 소스로 인정한 컴포넌트이�
 HanTa.xcodeproj
 ├── Target: HanTa                 (macOS App, .app 번들 → 입력기 본체)
 │   └── depends on → HanTaEngine
+├── Target: HanTaGlobal           (macOS App, .app 번들 → 글로벌 버전, §2.1)
+│   └── depends on → HanTaEngine
 ├── Package: HanTaEngine          (로컬 Swift Package, 순수 로직)
 │   ├── Sources/HanTaEngine/
 │   └── Tests/HanTaEngineTests/
@@ -292,15 +319,23 @@ HanTa.xcodeproj
 
 ```
 HanTa-IME-macOS/
-├── HanTa/                        # App 타깃 (IMK 브릿지, AppKit)
+├── HanTa/                        # 두 앱 타깃이 함께 쓰는 IMK 브릿지, AppKit
 │   ├── AppDelegate.swift            # IMKServer 기동
 │   ├── HanTaInputController.swift   # 키 이벤트 훅 · marked text · commit
 │   ├── ModeController.swift         # 언어 모드 상태 · 전환 키 판정 (§4.4, §4.8)
-│   ├── LayoutCatalog.swift          # 시스템 키보드 레이아웃 목록 (§4.8)
+│   ├── Edition.swift                # 제품이 제공하는 언어 모드 목록 (§2.1)
 │   ├── CandidateController.swift    # IMKCandidates 후보 창
 │   ├── ClientProfile.swift          # 앱별 호환 프로파일 (§8.1)
 │   ├── SafetyValve.swift            # 비상 패스스루 스위치 (§8.4)
 │   └── Info.plist
+├── HanTaGlobal/                  # HanTaGlobal 타깃에만 들어가는 파일
+│   ├── LayoutCatalog.swift          # 시스템 키보드 레이아웃 목록 (§4.8)
+│   ├── LanguageSettings.swift       # 입력 언어 설정 화면 (§4.8)
+│   ├── GlobalEdition.swift          # 추가한 언어를 포함한 모드 목록
+│   └── Info.plist
+├── Config/                       # 타깃별 이름·Bundle ID·버전 (.xcconfig)
+│   ├── HanTa.xcconfig
+│   └── HanTaGlobal.xcconfig
 ├── HanTaEngine/                  # 로컬 SPM 패키지 — AppKit/IMK import 금지
 │   ├── Sources/HanTaEngine/
 │   │   ├── Composer.swift           # 조합형 언어의 공통 프로토콜 (§4.8)
@@ -337,7 +372,7 @@ HanTa-IME-macOS/
 | 키 | 값 | 역할 |
 |---|---|---|
 | `LSUIElement` | `true` | Dock 아이콘 숨김 (백그라운드 에이전트) |
-| `InputMethodConnectionName` | `HanTa_Connection` | IMKServer 생성 시 이름과 **정확히 일치**해야 함 |
+| `InputMethodConnectionName` | `HanTa_Connection` (Global은 `HanTaGlobal_Connection`) | IMKServer 생성 시 이름과 **정확히 일치**해야 함 |
 | `InputMethodServerControllerClass` | `$(PRODUCT_MODULE_NAME).HanTaInputController` | 컨트롤러 클래스 지정 |
 | `ComponentInputModeDict` | (dict) | 입력 소스 정의 — `tsInputModeScriptKey: smKorean`, repertoire `Hang`/`Hani`/`Latn` |
 | `TISIntendedLanguage` | `ko` | TIS 등록 언어 |
@@ -360,11 +395,12 @@ HanTa-IME-macOS/
 | 단계 | 산출물 | 완료 기준 (DoD) |
 |---|---|---|
 | **M0. 부트스트랩** | Xcode 프로젝트, HanTaEngine 패키지 분리, Info.plist, IMKServer 기동, 자동 배포 스크립트, `SafetyValve` 골격, `check-permissions.sh` | 입력 소스 목록에 HanTa가 뜨고, CI 권한 검사가 통과 |
-| **M1. 영문 입력 + 모드 전환** | 패스스루 영문 입력, `ModeController`, `Shift+Space` 전환, `TextClient` 어댑터 | HanTa만 선택한 상태로 영문 문서를 끝까지 작성 가능. 한/영 키 keyCode 확정. §4.8의 레이아웃 지정 검증 결과 기록 |
+| **M1. 영문 입력 + 모드 전환** | 패스스루 영문 입력, `ModeController`, `Shift+Space` 전환, `TextClient` 어댑터 | HanTa만 선택한 상태로 영문 문서를 끝까지 작성 가능. 한/영 키 keyCode 확정 |
 | **M2. 한글 오토마타** | `HangulAutomata` + XCTest 스위트 | 두벌식 전 조합·겹받침·역조합 테스트 100% 통과 |
 | **M3. 한자 변환** | SQLite 사전 빌드 파이프라인 + `IMKCandidates` 후보 창 | 글자 단위 변환이 Safari·Xcode·Pages에서 동작 |
-| **M4. 안정화** | 호환성 매트릭스, 앱별 모드 기억, 입력 언어 추가(§4.8 배열형), 다국어 UI(§4.9), 크래시 로깅, XCUITest 회귀 스위트 | 주요 앱 10종에서 조합 유실·중복 입력 0건. 프랑스어·러시아어 배열로 입력 가능. 한국어·영어·중국어(간체·번체)·일본어 문구 누락 0건 |
-| **M5. v1.0 릴리스** | 코드 서명·공증, README, 설치 가이드 | Gatekeeper 경고 없이 설치되고, **권한 대화상자 0회** |
+| **M4. 안정화** | 호환성 매트릭스, 앱별 모드 기억, 다국어 UI(§4.9), 크래시 로깅, XCUITest 회귀 스위트 | 주요 앱 10종에서 조합 유실·중복 입력 0건. 한국어·영어·중국어(간체·번체)·일본어 문구 누락 0건 |
+| **M5. HanTa v1.0 릴리스** | 코드 서명·공증, README, 설치 가이드 | Gatekeeper 경고 없이 설치되고, **권한 대화상자 0회** |
+| **M6. HanTa Global v1.0** | `HanTaGlobal` 타깃, 입력 언어 추가(§4.8 배열형), 글로벌 아이콘, 별도 pkg | §4.8 검증 항목 통과. 프랑스어·러시아어 배열로 입력 가능. 기본 앱과 함께 설치해도 서로 간섭하지 않음. M5의 완료 기준도 모두 충족 |
 
 > M1을 한글보다 먼저 두는 이유: 영문 패스스루가 되면 그때부터 **HanTa 하나만 켜 둔 채로 개발할 수 있다.** 자기 자신을 실사용하며 만드는 상태(dogfooding)에 가장 빨리 도달하는 순서다.
 
@@ -381,6 +417,8 @@ HanTa-IME-macOS/
 `.pkg`는 **사용자 홈 도메인**(`enable_currentUserHome`)으로 만들어 `~/Library/Input Methods/`에 설치한다. **관리자 암호를 요구하지 않는다** — 설치 단계에서부터 권한을 요구하지 않는다는 점에서 §5와 같은 방향이다.
 
 상세 절차는 [`docs/RELEASE.md`](RELEASE.md).
+
+**두 제품은 따로 릴리스한다.** 태그와 릴리스 브랜치의 접두사로 구분하고, 버전 번호는 서로 맞추지 않는다. 기본 릴리스 정책은 저장소 하나에 `vX.Y.Z` 태그 하나지만, 한글 입력기의 안정성과 언어 추가 기능의 주기를 분리하려고 예외를 둔다. 공용 코드의 보안 수정은 **두 제품을 모두** 릴리스한다.
 
 ### 7.2 App Sandbox — 켠다 (v0.3에서 정정)
 
@@ -557,7 +595,7 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
 ## 9. 성공 지표
 
 **v1.0 출시 시점**
-- **설치부터 사용까지 시스템 권한 대화상자 0회** (언어를 추가할 때 포함)
+- **설치부터 사용까지 시스템 권한 대화상자 0회**
 - 주요 앱 10종 호환성 매트릭스 전 항목 통과 (한글·영문·한자 각각)
 - HanTa 단독 입력 소스로 하루 종일 작업 가능 (다른 입력기 전환 불필요)
 - `HanTaEngine` 테스트 커버리지 80% 이상
@@ -576,11 +614,12 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
 2. **M0 착수** — Xcode 프로젝트 생성, `HanTaEngine` 로컬 SPM 패키지 분리, Info.plist 구성(`Latn` repertoire 포함), 배포 Run Script
 3. **개발 시작 전 안전장치 먼저** — 기본 입력기 병행 등록 + `Ctrl+Space` 확인, `SafetyValve` 골격 (§8.4)
 4. `Tools/check-permissions.sh` 작성 및 CI 연결 — 원칙이 코드보다 먼저 자리 잡게 한다 (§5.4)
-5. **M1** — 영문 패스스루 + `Shift+Space` 전환 구현 후 즉시 dogfooding 시작. 한/영 키 keyCode 실기 확정
-6. `Tools/build-hanja-db.swift` 프로토타입과 교육용 기초 한자 1,800자의 훈 작성 시작 (§8.3)
-7. `docs/SETUP.md` 작성 — 클론부터 입력 소스 등록까지의 실제 절차
-8. ~~오픈소스 준비물~~ — `LICENSE-MIT`·`LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 **작성 완료**. 남은 것은 `CODE_OF_CONDUCT.md`
-9. 저작권 표기 확정 — `Copyright (C) 2026 EmotionQ Labs`를 NOTICE·About 화면에 일관되게 적용
+5. 프로젝트를 만들 때 `Config/*.xcconfig`로 이름·Bundle ID·버전을 분리한다. `HanTaGlobal` 타깃 자체는 M6에서 추가한다 (§2.1)
+6. **M1** — 영문 패스스루 + `Shift+Space` 전환 구현 후 즉시 dogfooding 시작. 한/영 키 keyCode 실기 확정
+7. `Tools/build-hanja-db.swift` 프로토타입과 교육용 기초 한자 1,800자의 훈 작성 시작 (§8.3)
+8. `docs/SETUP.md` 작성 — 클론부터 입력 소스 등록까지의 실제 절차
+9. ~~오픈소스 준비물~~ — `LICENSE-MIT`·`LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 **작성 완료**. 남은 것은 `CODE_OF_CONDUCT.md`
+10. 저작권 표기 확정 — `Copyright (C) 2026 EmotionQ Labs`를 NOTICE·About 화면에 일관되게 적용
 
 ---
 

@@ -2,17 +2,12 @@ import AppKit
 import InputMethodKit
 import os
 
-extension Logger {
-    /// Never log what the user types.
-    static let hanta = Logger(subsystem: "io.github.emotionq.HanTa", category: "app")
-}
-
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var server: IMKServer?
     private var terminationSignal: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        SafetyValve.shared.recordLaunch()
+        let isSafeModeNew = SafetyValve.shared.recordLaunch()
         exitCleanlyOnTermination()
 
         // Read the name from Info.plist: a second copy of the string could drift, and then no key would ever arrive.
@@ -24,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         self.server = server
         Logger.hanta.notice("IMKServer started, safe mode: \(SafetyValve.shared.isOn)")
+        if isSafeModeNew { SafeModeNotice.shared.show() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

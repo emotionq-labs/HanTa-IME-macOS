@@ -9,16 +9,23 @@ import InputMethodKit
 @objc(HanTaInputController)
 final class HanTaInputController: IMKInputController {
     private var state = InputState()
+    private var deadKeys = DeadKeys()
     private let modes = ModeController.shared
     /// Bundle ID of the app being typed into. Kept, because asking for it is a call to that app.
     private var app: String?
 
     override func recognizedEvents(_ sender: Any!) -> Int {
-        Int(NSEvent.EventTypeMask([.keyDown, .flagsChanged]).rawValue)
+        Int(NSEvent.EventTypeMask([.keyDown, .flagsChanged, .leftMouseDown, .rightMouseDown]).rawValue)
     }
 
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
-        guard let event, let input = KeyInput(event), let client = IMKTextClient(sender) else { return false }
+        guard let event, let client = IMKTextClient(sender) else { return false }
+        // Commit before the app handles the click. Left to `commitComposition`, the text would arrive after it and pull the
+        // cursor back.
+        guard let input = KeyInput(event) else {
+            commit(to: client)
+            return false
+        }
         // In safe mode and in password fields HanTa does nothing at all.
         guard !SafetyValve.shared.isOn, !IsSecureEventInputEnabled() else {
             commit(to: client)
@@ -32,7 +39,12 @@ final class HanTaInputController: IMKInputController {
         apply(result, to: client)
         let isSwitched = result.state.mode != modes.mode
         if isSwitched || input.isTyping { modes.use(result.state.mode, in: app) }
-        if isSwitched { ModeIndicator.shared.show(modes.mode, near: client.cursorRect()) }
+        if isSwitched {
+            commitAccent(to: client)
+            ModeIndicator.shared.show(modes.mode, near: client.cursorRect())
+        } else if modes.mode == .latin {
+            return combineAccent(event, in: client)
+        }
         return result.isConsumed
     }
 
@@ -111,7 +123,36 @@ final class HanTaInputController: IMKInputController {
         apply(InputRouter.choose(index, state: state), to: client)
     }
 
+    /// Returns true when the key was part of an accented character.
+    private func combineAccent(_ event: NSEvent, in client: TextClient) -> Bool {
+        let flags = event.modifierFlags
+        guard flags.isDisjoint(with: [.command, .control]), let layout = DeadKeys.currentLayout else {
+            commitAccent(to: client)
+            return false
+        }
+        guard event.type == .keyDown else { return false }
+        switch deadKeys.handle(
+            keyCode: event.keyCode, shift: flags.contains(.shift), option: flags.contains(.option),
+            capsLock: flags.contains(.capsLock), layout: layout
+        ) {
+        case .pass: return false
+        case .wait(let accent): client.showComposition(accent)
+        case .insert(let text): client.insert(text)
+        case .insertAndPass(let accent):
+            client.insert(accent)
+            return false
+        case .cancel: client.showComposition("")
+        }
+        return true
+    }
+
+    private func commitAccent(to client: TextClient) {
+        if let accent = deadKeys.accent { client.insert(accent) }
+        deadKeys.reset()
+    }
+
     private func commit(to client: TextClient) {
+        commitAccent(to: client)
         apply(InputRouter.flush(state), to: client)
     }
 

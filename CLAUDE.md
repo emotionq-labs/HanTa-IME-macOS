@@ -8,9 +8,9 @@ handles Hangul, Latin and Hanja conversion.
 ## Status: M4 in progress
 
 M0 to M3 are in the source (app shell, mode switching, Hangul automaton, Hanja conversion), and from M4 per-app modes, the input
-menu and the settings window. Remembering converted words, `ClientProfile`, UI tests and `HanTaGlobal` are not. M3 still needs a check in
-Safari, Xcode and Pages. `docs/SETUP.md`, `docs/COMPATIBILITY.md` and `CODE_OF_CONDUCT.md` are referenced but
-missing. README describes the intended product. Update this section as milestones land.
+menu, the settings window and the notice after automatic safe mode. Remembering converted words, `ClientProfile` and `HanTaGlobal` are not.
+App checks go in `docs/COMPATIBILITY.md`: Safari, Xcode and Pages are done once, the other seven are not. `CODE_OF_CONDUCT.md` is
+referenced but missing. README describes the intended product. Update this section as milestones land.
 
 - `docs/PLAN.md`: the design. Read the relevant section before implementing; §6.2 is the target layout, §7 the milestones
   (M0 bootstrap → M1 Latin + mode switch → M2 Hangul automaton → M3 Hanja → M4 stabilization → M5 HanTa release → M6 HanTa Global), §10 next actions.
@@ -21,13 +21,14 @@ missing. README describes the intended product. Update this section as milestone
 ```bash
 swift test --package-path HanTaEngine                                      # all engine tests; needs no installed IME
 swift test --package-path HanTaEngine --filter <TestClass>/<testMethod>    # a single test
+xcodebuild test -project HanTa.xcodeproj -scheme HanTa -derivedDataPath build HANTA_DEPLOY=NO     # the IMK bridge against a fake app
 xcodebuild -project HanTa.xcodeproj -scheme HanTa -derivedDataPath build HANTA_DEPLOY=NO build    # build without installing
 Tools/check-permissions.sh [path/to/HanTa.app]                             # the zero-permission rule, also run by CI
 Tools/check-strings.py                                                     # missing translations and unused keys, also run by CI
 ```
 
 **A Debug build installs itself** to `~/Library/Input Methods/` and restarts HanTa (`Tools/deploy.sh`, a scheme post-build action),
-unless `HANTA_DEPLOY=NO` is passed. Files added under `HanTa/` and `Resources/` join the target without editing the project.
+unless `HANTA_DEPLOY=NO` is passed. Files added under `HanTa/`, `HanTaTests/` and `Resources/` join the target without editing the project.
 
 The system launches an input method, so Xcode's Run button cannot debug it: use Debug → Attach to Process → HanTa, or
 `os_log` (subsystem `io.github.emotionq.HanTa`).
@@ -38,6 +39,9 @@ build. Safe mode passes every key through; it also turns on by itself after thre
 ```bash
 defaults write io.github.emotionq.inputmethod.HanTa HanTaSafeMode -bool YES && killall HanTa
 ```
+
+`HanTaTests` compiles the app source into the test bundle instead of using HanTa as a host: a hosted test would start a second HanTa with the
+bundle ID and settings of the installed one. Add a case there when text gets lost or doubled between HanTa and an app.
 
 ## Zero-permission rule (blocks releases)
 
@@ -62,8 +66,9 @@ HanTa must never trigger a system permission dialog. This is the product's core 
 Decisions that span several files:
 
 - `InputRouter` in the engine holds the key rules as a pure function, so add key behavior there with a test, not in the controller.
-- `handle(_:client:)` returns `true` when it consumes a key and `false` to pass it through. Latin mode always returns
-  `false`, so the system layout produces the text (dead keys, Option characters, Dvorak). Safe mode and secure input
+- `handle(_:client:)` returns `true` when it consumes a key and `false` to pass it through. Latin mode returns
+  `false`, so the system layout produces the text (Option characters, Dvorak). Dead keys are the exception: macOS drops the accent of a
+  passed key, so `DeadKeys` combines it with the current layout. Safe mode and secure input
   (`IsSecureEventInputEnabled()`) pass keys through too.
 - Map Hangul by physical `keyCode`, not by `characters`; otherwise Dvorak and Colemak users get a broken layout.
 - Two products from one codebase (PLAN §2.1): `HanTa` has Hangul, Hanja and Latin only; `HanTaGlobal` adds input languages and is
@@ -77,6 +82,7 @@ Decisions that span several files:
 - Preference keys live in `Preferences.swift`. The settings window shows only what works; add a control with its feature.
 - Detect mode-switch keys only from events IMK delivers, by adding `flagsChanged` to `recognizedEvents`. Commit any
   composition before switching modes.
+- Commit before the app acts: on mouse down, and when Command or Control goes down, because menus take shortcuts before HanTa sees them.
 - Commit and clear the buffer in both `deactivateServer(_:)` and `commitComposition(_:)`; missing either loses text.
 - Call `IMKTextInput` only through the `TextClient` protocol, which isolates OS changes and allows mocks. Per-app
   workarounds go in `ClientProfile`, keyed by bundle ID. Use `NSRange(location: NSNotFound, length: 0)` as the default

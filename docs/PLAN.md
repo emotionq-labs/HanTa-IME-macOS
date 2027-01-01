@@ -110,7 +110,7 @@ HanTa는 **하나의 입력 소스** 안에 두 개의 모드를 가진다. HanT
 영문 모드는 **키 이벤트를 가공하지 않고 그대로 통과시킨다.** `handle(_:client:)`에서 `false`를 반환하면 시스템의 키보드 레이아웃이 문자를 만들어 대상 앱에 전달한다.
 
 이 방식을 택하는 이유:
-- 데드 키(`Option + e` → `é`), `Option`/`Shift` 조합 문자, 자동 대문자 등 **시스템 동작을 그대로 물려받는다.** 직접 문자를 만들어 `insertText`하면 이 동작들을 하나씩 재구현해야 하고, 반드시 빠뜨린다.
+- `Option`/`Shift` 조합 문자, 자동 대문자 등 **시스템 동작을 그대로 물려받는다.** (데드 키는 예외로 한타가 조합한다, §6.3-3) 직접 문자를 만들어 `insertText`하면 이 동작들을 하나씩 재구현해야 하고, 반드시 빠뜨린다.
 - 조합 상태가 없으므로 §8.1의 marked text 호환성 문제가 영문 모드에서는 아예 발생하지 않는다.
 - QWERTY / Dvorak / Colemak 등 사용자가 쓰는 배열이 자동으로 적용된다.
 
@@ -316,7 +316,8 @@ HanTa.xcodeproj
 ├── Package: HanTaEngine          (로컬 Swift Package, 순수 로직)
 │   ├── Sources/HanTaEngine/
 │   └── Tests/HanTaEngineTests/
-└── Target: HanTaUITests          (XCUITest — 실제 앱에 입력해 결과 검증)
+├── Target: HanTaTests            (가짜 앱에 입력해 조합 유실·중복 검증, CI에서 실행)
+└── Target: HanTaUITests          (XCUITest — 실제 앱에 입력해 결과 검증, 미구현)
 ```
 
 ```
@@ -333,6 +334,8 @@ HanTa-IME-macOS/
 │   ├── Preferences.swift            # 설정 키와 앱 언어 선택
 │   ├── ClientProfile.swift          # 앱별 호환 프로파일 (§8.1)
 │   ├── SafetyValve.swift            # 비상 패스스루 스위치 (§8.4)
+│   ├── DeadKeys.swift               # 영문 모드의 악센트 조합 (§6.3-3)
+│   ├── SafeModeNotice.swift         # 안전 모드가 자동으로 켜졌을 때의 안내 (§8.4)
 │   └── Info.plist
 ├── HanTaGlobal/                  # HanTaGlobal 타깃에만 들어가는 파일
 │   ├── LayoutCatalog.swift          # 시스템 키보드 레이아웃 목록 (§4.8)
@@ -374,7 +377,7 @@ HanTa-IME-macOS/
 ### 6.3 설계 원칙
 1. **엔진과 브릿지 분리** — `HanTaEngine`은 `import AppKit` / `import InputMethodKit`을 하지 않는다. `(현재상태, 키입력) → (새 상태, 커밋할 문자열)` 형태의 순수 함수로 유지해 XCTest로 전수 검증한다. Xcode에서 이 규칙은 SPM 패키지 분리 자체로 강제된다.
 2. **상태는 컨트롤러가 소유** — 조합 버퍼와 언어 모드는 앱 타깃이 보유하고, 엔진은 상태 전이만 계산한다.
-3. **이벤트 소비 규칙 명시** — `handle(_:client:)`의 반환값(`true`=소비, `false`=클라이언트로 통과) 조건을 표로 문서화한다. IME 버그의 대부분이 여기서 발생한다. 영문을 포함한 배열형 언어는 이 표에서 "항상 `false`" 한 줄로 끝난다. 전환 키만 예외로 소비한다.
+3. **이벤트 소비 규칙 명시** — `handle(_:client:)`의 반환값(`true`=소비, `false`=클라이언트로 통과) 조건을 표로 문서화한다. IME 버그의 대부분이 여기서 발생한다. 영문을 포함한 배열형 언어는 이 표에서 "`false`" 한 줄로 끝난다. 전환 키와 데드 키만 예외로 소비한다 — macOS는 입력기가 통과시킨 데드 키를 조합하지 않아 `⌥N` `N`이 `n`이 된다(macOS 27.2에서 확인). `DeadKeys.swift`가 `UCKeyTranslate`로 현재 배열에 맞게 조합하며 권한은 필요 없다.
 4. **IMK 호출은 어댑터를 통해** — `IMKTextInput` 직접 호출 대신 `TextClient` 프로토콜로 한 겹 감싼다. OS 업데이트로 동작이 바뀌어도 수정 지점이 한 파일로 국소화되고, 테스트에서 목(mock) 주입이 가능하다.
 5. **권한을 요구하는 API는 존재 자체를 금지** — §5.4의 CI 검사로 강제.
 
@@ -551,7 +554,7 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
    defaults write io.github.emotionq.inputmethod.HanTa HanTaSafeMode -bool YES && killall HanTa
    ```
    **세이프 모드의 동작이 곧 영문 패스스루(§4.3)와 같은 코드 경로**이므로, 이 스위치는 별도 기능이 아니라 이미 검증된 경로를 재사용하는 것이다.
-2. **크래시 루프 차단** — 60초 내 3회 이상 비정상 종료가 감지되면 자동으로 세이프 모드에 진입한다.
+2. **크래시 루프 차단** — 60초 내 3회 이상 비정상 종료가 감지되면 자동으로 세이프 모드에 진입하고, 화면 오른쪽 위에 이유와 되돌리는 버튼을 표시한다. 이 안내는 입력 중인 앱의 키 입력을 가져가지 않는다.
 3. **`handle`에 방어선** — 엔진 호출을 감싸 비정상 상태에서는 버퍼를 리셋하고 `false`를 반환한다. "글자 하나가 깨지는 것"이 "타이핑이 전혀 안 되는 것"보다 낫다.
 4. **복구 경로 상시 확보** — 시스템 설정에 기본 2벌식 입력기를 항상 함께 등록해 두고 `Ctrl + Space`로 즉시 전환할 수 있게 한다. **개발 시작 전 반드시 설정한다.**
 5. **타임아웃 감시** — `handle` 처리가 16ms를 넘으면 `os_signpost`로 기록한다.
@@ -631,7 +634,7 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
 5. 프로젝트를 만들 때 `Config/*.xcconfig`로 이름·Bundle ID·버전을 분리한다. `HanTaGlobal` 타깃 자체는 M6에서 추가한다 (§2.1)
 6. **M1** — 영문 패스스루 + `Shift+Space` 전환 구현 후 즉시 dogfooding 시작. 한/영 키 keyCode 실기 확정
 7. `Tools/build-hanja-db.swift` 프로토타입과 교육용 기초 한자 1,800자의 훈 작성 시작 (§8.3)
-8. `docs/SETUP.md` 작성 — 클론부터 입력 소스 등록까지의 실제 절차
+8. ~~`docs/SETUP.md` 작성~~ — 완료. `docs/COMPATIBILITY.md`는 Safari·Xcode·Pages를 채웠고 나머지 7종이 남았다
 9. ~~오픈소스 준비물~~ — `LICENSE-MIT`·`LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 **작성 완료**. 남은 것은 `CODE_OF_CONDUCT.md`
 10. 저작권 표기 확정 — `Copyright (C) 2026 EmotionQ Labs`를 NOTICE·About 화면에 일관되게 적용
 

@@ -5,7 +5,7 @@ import os
 /// The bundled dictionary, sorted by what this person uses. The record stays in the app's own preferences.
 final class HanjaStore {
     static let shared = HanjaStore(
-        dictionary: Bundle.main.url(forResource: "hanja_dict", withExtension: "db").flatMap(HanjaDictionary.init),
+        dictionary: Bundle(for: HanjaStore.self).url(forResource: "hanja_dict", withExtension: "db").flatMap(HanjaDictionary.init),
         defaults: .standard)
 
     private let dictionary: HanjaDictionary?

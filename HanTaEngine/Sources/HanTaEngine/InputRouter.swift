@@ -62,6 +62,7 @@ public struct InputResult: Equatable, Sendable {
 /// | Option+Return while composing | open the Hanja candidates, consume | – |
 /// | Delete while composing | remove one jamo, consume | – |
 /// | With Command, Control or Option | commit, pass | pass |
+/// | Command or Control going down | commit, pass | pass |
 /// | Anything else (Space, Return, arrows, digits, punctuation) | commit, pass | pass |
 ///
 /// While the candidates are open, these keys are consumed. Any other key closes the list and then acts as above.
@@ -181,13 +182,17 @@ public enum InputRouter {
     private static func modifiersChanged(
         keyCode: UInt16, modifiers: KeyModifiers, state: InputState, switchKey: SwitchKey
     ) -> InputResult {
+        // The menu takes shortcuts such as Command+A before an input method sees them, and some apps (Xcode) do not say that the
+        // composition ended. So it must end here.
+        let result = modifiers.isDisjoint(with: [.command, .control]) ? nil : flush(state)
         var state = state
         let wasAlone = state.rightCommandIsAlone
+        if let result { state = result.state }
         state.rightCommandIsAlone = keyCode == KeyCode.rightCommand && modifiers == .command
         if switchKey == .rightCommand, wasAlone, keyCode == KeyCode.rightCommand, modifiers.isEmpty {
             return toggleMode(state, isConsumed: false)
         }
-        return InputResult(state: state, commit: "", isConsumed: false)
+        return InputResult(state: state, commit: result?.commit ?? "", isConsumed: false)
     }
 
     private static func toggleMode(_ state: InputState, isConsumed: Bool) -> InputResult {

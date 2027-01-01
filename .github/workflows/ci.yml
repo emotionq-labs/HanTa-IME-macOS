@@ -29,6 +29,9 @@ jobs:
         run: test -z "$(git ls-files '*.db' '*Unihan*')"
       - name: Check that every string is translated
         run: Tools/check-strings.py
+      - name: Test HanTa against a fake app
+        run: |
+          xcodebuild test -project HanTa.xcodeproj -scheme HanTa -derivedDataPath build HANTA_DEPLOY=NO -quiet
       - name: Build HanTa
         run: |
           xcodebuild -project HanTa.xcodeproj -scheme HanTa -configuration Release \

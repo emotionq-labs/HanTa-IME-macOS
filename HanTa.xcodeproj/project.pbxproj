@@ -9,11 +9,13 @@
 /* Begin PBXBuildFile section */
 		4A1100000000000000000001 /* HanTaEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 4A1100000000000000000002 /* HanTaEngine */; };
 		4A1100000000000000000016 /* NOTICE in Resources */ = {isa = PBXBuildFile; fileRef = 4A1100000000000000000017 /* NOTICE */; };
+		4A1100000000000000000020 /* HanTaEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 4A1100000000000000000021 /* HanTaEngine */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		4A1100000000000000000003 /* HanTa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HanTa.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4A1100000000000000000017 /* NOTICE */ = {isa = PBXFileReference; lastKnownFileType = text; path = NOTICE; sourceTree = "<group>"; };
+		4A1100000000000000000022 /* HanTaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HanTaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -24,10 +26,19 @@
 			);
 			target = 4A110000000000000000000B /* HanTa */;
 		};
+		4A1100000000000000000023 /* Exceptions for "HanTa" folder in "HanTaTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AppDelegate.swift,
+				main.swift,
+			);
+			target = 4A1100000000000000000024 /* HanTaTests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		4A1100000000000000000004 /* HanTa */ = {isa = PBXFileSystemSynchronizedRootGroup; path = HanTa; sourceTree = "<group>"; };
+		4A1100000000000000000004 /* HanTa */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (4A1100000000000000000023 /* Exceptions for "HanTa" folder in "HanTaTests" target */, ); path = HanTa; sourceTree = "<group>"; };
+		4A1100000000000000000025 /* HanTaTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = HanTaTests; sourceTree = "<group>"; };
 		4A1100000000000000000005 /* Resources */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (4A1100000000000000000019 /* Exceptions for "Resources" folder in "HanTa" target */, ); path = Resources; sourceTree = "<group>"; };
 		4A1100000000000000000006 /* Config */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Config; sourceTree = "<group>"; };
 		4A1100000000000000000007 /* Tools */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Tools; sourceTree = "<group>"; };
@@ -42,6 +53,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4A1100000000000000000026 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A1100000000000000000020 /* HanTaEngine in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -49,6 +68,7 @@
 			isa = PBXGroup;
 			children = (
 				4A1100000000000000000004 /* HanTa */,
+				4A1100000000000000000025 /* HanTaTests */,
 				4A1100000000000000000005 /* Resources */,
 				4A1100000000000000000006 /* Config */,
 				4A1100000000000000000007 /* Tools */,
@@ -61,6 +81,7 @@
 			isa = PBXGroup;
 			children = (
 				4A1100000000000000000003 /* HanTa.app */,
+				4A1100000000000000000022 /* HanTaTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -93,6 +114,30 @@
 			productReference = 4A1100000000000000000003 /* HanTa.app */;
 			productType = "com.apple.product-type.application";
 		};
+		4A1100000000000000000024 /* HanTaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4A1100000000000000000027 /* Build configuration list for PBXNativeTarget "HanTaTests" */;
+			buildPhases = (
+				4A1100000000000000000028 /* Sources */,
+				4A1100000000000000000026 /* Frameworks */,
+				4A1100000000000000000029 /* Build the Hanja dictionary */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4A1100000000000000000004 /* HanTa */,
+				4A1100000000000000000025 /* HanTaTests */,
+			);
+			name = HanTaTests;
+			packageProductDependencies = (
+				4A1100000000000000000021 /* HanTaEngine */,
+			);
+			productName = HanTaTests;
+			productReference = 4A1100000000000000000022 /* HanTaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -124,6 +169,7 @@
 			projectRoot = "";
 			targets = (
 				4A110000000000000000000B /* HanTa */,
+				4A1100000000000000000024 /* HanTaTests */,
 			);
 		};
 /* End PBXProject section */
@@ -157,10 +203,34 @@
 			shellPath = /bin/sh;
 			shellScript = "env -u SDKROOT xcrun --sdk macosx swift \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\" \"$OBJROOT/unihan\"\n";
 		};
+		4A1100000000000000000029 /* Build the Hanja dictionary */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Resources/hanja_hun.tsv",
+				"$(SRCROOT)/Tools/build-hanja-db.swift",
+			);
+			name = "Build the Hanja dictionary";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/hanja_dict.db",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "env -u SDKROOT xcrun --sdk macosx swift \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\" \"$OBJROOT/unihan\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4A110000000000000000000D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A1100000000000000000028 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -236,6 +306,26 @@
 			};
 			name = Release;
 		};
+		4A110000000000000000002A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.emotionq.HanTaTests;
+				PRODUCT_NAME = HanTaTests;
+			};
+			name = Debug;
+		};
+		4A110000000000000000002B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.emotionq.HanTaTests;
+				PRODUCT_NAME = HanTaTests;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -257,6 +347,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		4A1100000000000000000027 /* Build configuration list for PBXNativeTarget "HanTaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A110000000000000000002A /* Debug */,
+				4A110000000000000000002B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -268,6 +367,10 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		4A1100000000000000000002 /* HanTaEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HanTaEngine;
+		};
+		4A1100000000000000000021 /* HanTaEngine */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HanTaEngine;
 		};

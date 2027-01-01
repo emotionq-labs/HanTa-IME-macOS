@@ -55,6 +55,18 @@ final class InputRouterTests: XCTestCase {
         XCTAssertEqual(typist.document, "한")
     }
 
+    func testCommandOrControlGoingDownEndsTheComposition() {
+        for modifiers in [KeyModifiers.command, .control, [.command, .shift]] {
+            var state = InputRouter.handle(.keyDown(keyCode: 5, modifiers: []), state: InputState(), switchKey: .shiftSpace).state
+            XCTAssertEqual(state.composition.text, "ㅎ")
+            let result = InputRouter.handle(.modifiersChanged(keyCode: 55, modifiers: modifiers), state: state, switchKey: .shiftSpace)
+            XCTAssertEqual(result.commit, "ㅎ")
+            XCTAssertFalse(result.isConsumed)
+            state = result.state
+            XCTAssertTrue(state.composition.isEmpty)
+        }
+    }
+
     func testRightCommandInAShortcutDoesNotSwitch() {
         var typist = Typist(switchKey: .rightCommand)
         typist.send(.modifiersChanged(keyCode: KeyCode.rightCommand, modifiers: .command))

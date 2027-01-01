@@ -18,13 +18,16 @@ final class SafetyValve {
 
     func toggle() { defaults.set(!isOn, forKey: Preference.safeMode) }
 
-    func recordLaunch(at now: Date = Date()) {
+    /// Returns true when HanTa kept crashing and this launch turned safe mode on.
+    func recordLaunch(at now: Date = Date()) -> Bool {
         var detector = storedDetector()
-        if detector.recordLaunch(at: now) {
+        let isCrashLoop = detector.recordLaunch(at: now)
+        if isCrashLoop {
             defaults.set(true, forKey: Preference.safeMode)
             Logger.hanta.error("HanTa kept crashing, so safe mode is now on")
         }
         store(detector)
+        return isCrashLoop
     }
 
     func recordCleanExit() {

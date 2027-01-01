@@ -76,7 +76,7 @@ swift test --package-path HanTaEngine
 - 문제가 생긴 앱과 번들 ID (예: VS Code, `com.microsoft.VSCode`)
 - **입력한 키 순서** (예: `d`, `k`, `s`, `s`, `u`, `d`)
 - 기대한 결과와 실제 결과
-- 한글 모드였는지 영문 모드였는지
+- 어떤 언어 모드였는지 (한글, 영문, 추가한 언어)
 
 ## 개발자 원산지 증명 (DCO)
 

@@ -60,6 +60,10 @@ Decisions that span several files:
   `false`, so the system layout produces the text (dead keys, Option characters, Dvorak). Safe mode and secure input
   (`IsSecureEventInputEnabled()`) pass keys through too.
 - Map Hangul by physical `keyCode`, not by `characters`; otherwise Dvorak and Colemak users get a broken layout.
+- Languages are modes inside one input source (PLAN §4.8). Layout languages (English, French, Russian) pass keys through after
+  `overrideKeyboard(withKeyboardNamed:)`; restore the base layout when returning to Hangul or entering safe mode.
+  Composed languages implement `Composer` in `HanTaEngine`; v1.0 has Hangul only.
+- UI text lives in String Catalogs: ko, en, zh-Hans, zh-Hant, ja (PLAN §4.9). Never hard-code it or return it from the engine.
 - Detect mode-switch keys only from events IMK delivers, by adding `flagsChanged` to `recognizedEvents`. Commit any
   composition before switching modes.
 - Commit and clear the buffer in both `deactivateServer(_:)` and `commitComposition(_:)`; missing either loses text.

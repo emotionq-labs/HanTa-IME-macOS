@@ -9,7 +9,7 @@ Copyright (C) 2026 EmotionQ Labs
 제3자 데이터
 ────────────────────────────────────────────────────────────────────────
 
-■ Unihan Database (한자 데이터)
+■ Unihan Database (한자의 음)
 
   출처   : Unicode Character Database — Unihan
            https://www.unicode.org/charts/unihan.html
@@ -24,6 +24,10 @@ Copyright (C) 2026 EmotionQ Labs
 
   Unicode 라이선스는 데이터의 재배포를 허용하며, 위 저작권 고지를 함께
   배포할 것을 요구합니다. 한타 배포본에는 이 NOTICE 파일이 포함됩니다.
+  라이선스 전문은 이 파일 끝에 있습니다.
+
+  한자의 훈(뜻)은 제3자 데이터가 아닙니다. 이 프로젝트에서 직접 작성하며
+  한타와 같은 라이선스(MIT OR Apache-2.0)를 따릅니다.
 
 ────────────────────────────────────────────────────────────────────────
 제3자 코드
@@ -35,3 +39,47 @@ Copyright (C) 2026 EmotionQ Labs
 Foundation, SQLite3) 외에 어떤 외부 라이브러리도 사용하지 않습니다.
 이는 의존성 관리 편의를 위한 선택이 아니라, 입력기가 무엇을 하는지
 사용자가 검증할 수 있게 하기 위한 설계 결정입니다.
+
+────────────────────────────────────────────────────────────────────────
+Unicode License V3 전문 (Unihan Database)
+────────────────────────────────────────────────────────────────────────
+
+  UNICODE LICENSE V3
+
+  COPYRIGHT AND PERMISSION NOTICE
+
+  Copyright © 1991-2026 Unicode, Inc.
+
+  NOTICE TO USER: Carefully read the following legal agreement. BY
+  DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+  SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+  TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+  DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of data files and any associated documentation (the "Data Files") or
+  software and any associated documentation (the "Software") to deal in the
+  Data Files or Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, and/or sell
+  copies of the Data Files or Software, and to permit persons to whom the
+  Data Files or Software are furnished to do so, provided that either (a)
+  this copyright and permission notice appear with all copies of the Data
+  Files or Software, or (b) this copyright and permission notice appear in
+  associated Documentation.
+
+  THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+  KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+  THIRD PARTY RIGHTS.
+
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+  BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+  OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+  WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+  FILES OR SOFTWARE.
+
+  Except as contained in this notice, the name of a copyright holder shall
+  not be used in advertising or otherwise to promote the sale, use or other
+  dealings in these Data Files or Software without prior written
+  authorization of the copyright holder.

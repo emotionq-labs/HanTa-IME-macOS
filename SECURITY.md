@@ -17,7 +17,7 @@
 
 **보안 입력 모드** — 비밀번호 입력란 등에서 `IsSecureEventInputEnabled()`가 활성화되면 한타는 조합을 시도하지 않고 즉시 물러납니다.
 
-**기기에 저장되는 것** — `~/Library/Application Support/HanTa/`의 설정과 한자 변환 기록(사용 빈도, 이어서 변환한 단어)뿐입니다. 변환하지 않은 글이나 문장은 저장되지 않으며, 변환 기록은 환경설정에서 지울 수 있습니다. 저장된 내용은 어떤 형태로도 기기 밖으로 나가지 않습니다.
+**기기에 저장되는 것** — 앱 컨테이너(`~/Library/Containers/io.github.emotionq.inputmethod.HanTa/`)의 설정과 한자 변환 기록(사용 빈도, 이어서 변환한 단어)뿐입니다. 변환하지 않은 글이나 문장은 저장되지 않으며, 변환 기록은 환경설정에서 지울 수 있습니다. 저장된 내용은 어떤 형태로도 기기 밖으로 나가지 않습니다.
 
 ## 직접 검증하는 방법
 
@@ -25,6 +25,7 @@
 
 ```bash
 # 배포본의 서명과 entitlements 확인
+# App Sandbox와, 입력기 연결 이름 하나를 등록하는 mach-register 예외만 보여야 합니다
 codesign -dvvv --entitlements - ~/Library/Input\ Methods/HanTa.app
 
 # 공증 확인

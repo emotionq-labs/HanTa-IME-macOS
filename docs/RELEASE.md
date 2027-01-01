@@ -94,7 +94,21 @@ Distribution XML에 다음을 넣는다.
 ```
 
 ### ① 버전 결정
-`MARKETING_VERSION`(예: `1.0.0`)과 `CURRENT_PROJECT_VERSION`(빌드 번호)을 올린다. 유의적 버전(SemVer)을 따른다.
+`MARKETING_VERSION`(예: `1.0.0`)과 `CURRENT_PROJECT_VERSION`(빌드 번호)을 올린다. 유의적 버전(SemVer)을 따른다. 두 제품의 버전은 각각 `Config/HanTa.xcconfig`와 `Config/HanTaGlobal.xcconfig`에서 따로 올린다.
+
+**어느 제품을 릴리스하는지 먼저 정한다.** 아래 명령은 기본 앱 기준이고, Global은 다음 값으로 바꾼다.
+
+| 항목 | HanTa | HanTa Global |
+|---|---|---|
+| Xcode scheme · 앱 번들 | `HanTa` · `HanTa.app` | `HanTaGlobal` · `HanTaGlobal.app` |
+| pkg identifier | `io.github.emotionq.inputmethod.HanTa` | `io.github.emotionq.inputmethod.HanTaGlobal` |
+| pkg 파일 | `HanTa-X.Y.Z.pkg` | `HanTa-Global-X.Y.Z.pkg` |
+| 브랜치 | `release/X.Y.Z` | `release/global-X.Y.Z` |
+| 태그 | `vX.Y.Z` | `global-vX.Y.Z` |
+| GitHub Release | Latest로 표시 | **Latest로 표시하지 않음** (`--latest=false`) |
+| Homebrew Cask | `hanta` | `hanta-global` |
+
+공용 코드의 보안 수정은 두 제품을 모두 릴리스한다.
 
 ### ② 아카이브 및 앱 서명
 ```bash
@@ -154,13 +168,17 @@ codesign -dvvv --entitlements - payload/Library/Input\ Methods/HanTa.app
 - [ ] 로그아웃/로그인 후 입력 소스 목록에 한타가 나타남
 - [ ] 한글 입력 정상
 - [ ] 영문 입력 정상 (데드 키 `⌥E` → `é` 포함)
+- [ ] (Global만) 프랑스어·러시아어를 추가해 입력한 뒤, 한글로 돌아왔을 때 `⌘C`·`⌘V` 위치가 정상
+- [ ] 앱 언어를 한국어·영어·중국어(간체·번체)·일본어로 바꿨을 때 번역 누락과 잘린 문구 없음 (설치 화면 포함)
 - [ ] 한자 변환 정상
 - [ ] **시스템 권한 대화상자 0회** ← 최우선 확인
 - [ ] entitlements 출력에 App Sandbox만 있고 그 외 추가 항목 없음
 - [ ] README의 제거 절차대로 완전히 제거됨
+- [ ] 기본 앱과 Global을 함께 설치해도 각각 입력되고, 하나를 제거해도 다른 하나가 정상
 
 ### ⑦ GitHub Release
-- 태그 `vX.Y.Z` — `release/X.Y.Z`(또는 `hotfix/X.Y.Z`)를 `main`에 병합한 merge commit에 annotated tag로 단다
+- 태그 `vX.Y.Z` — `release/X.Y.Z`(또는 `hotfix/X.Y.Z`)를 `main`에 병합한 merge commit에 annotated tag로 단다. Global은 `release/global-X.Y.Z`와 `global-vX.Y.Z`를 쓴다
+- **Global 릴리스는 `gh release create … --latest=false`로 만든다.** README의 내려받기 링크가 `releases/latest`라서, Global이 Latest가 되면 기본 앱 사용자가 다른 제품을 받게 된다
 - 첨부: `HanTa-X.Y.Z.pkg`, `HanTa-X.Y.Z.pkg.sha256`
 - 릴리스 노트: 변경 사항 / 알려진 문제 / 검증한 macOS 버전
 - **권한 0개 유지**를 릴리스 노트에 매번 명시한다
@@ -179,7 +197,7 @@ shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
 | 시점 | 작업 |
 |---|---|
 | 매 PR | 빌드 + `HanTaEngine` 테스트 + **권한 검사**(`Tools/check-permissions.sh`) + `hanja_dict.db` 미커밋 확인 |
-| 태그 푸시 | ②~⑦ 자동 실행 후 Release **초안** 생성 |
+| 태그 푸시 | `v*`는 기본 앱, `global-v*`는 Global을 대상으로 ②~⑦ 자동 실행 후 Release **초안** 생성 |
 
 인증서와 공증 자격 증명은 GitHub Secrets(base64 `.p12` + 암호)로 주입하고, 워크플로 로그에 절대 출력하지 않는다. **⑥의 수동 검증 체크리스트를 통과하기 전에는 초안을 공개하지 않는다.**
 

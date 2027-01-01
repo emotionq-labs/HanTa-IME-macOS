@@ -45,7 +45,7 @@ macOS 기본 한글 입력기는 안정적이지만 한자 변환 UX, 조합 규
 | GitHub Org | `EmotionQ-Labs` (Display: EmotionQ Labs) |
 | Repository | `HanTa-IME-macOS` |
 | Bundle ID | `io.github.emotionq.inputmethod.HanTa` |
-| Connection Name | `HanTa_Connection` |
+| Connection Name | `io.github.emotionq.inputmethod.HanTa_Connection` (§6.4) |
 
 ### 2.1 제품 구성 — HanTa와 HanTa Global
 
@@ -55,7 +55,7 @@ macOS 기본 한글 입력기는 안정적이지만 한자 변환 UX, 조합 규
 | 앱 화면 언어 | 한국어·영어·중국어(간체·번체)·일본어 (§4.9) | 같음 |
 | 표시 이름 | 한타 / HanTa | 한타 Global / HanTa Global |
 | Bundle ID | `io.github.emotionq.inputmethod.HanTa` | `io.github.emotionq.inputmethod.HanTaGlobal` |
-| Connection Name | `HanTa_Connection` | `HanTaGlobal_Connection` |
+| Connection Name | `<Bundle ID>_Connection` (§6.4) | 같은 규칙 |
 | 배포 파일 | `HanTa-X.Y.Z.pkg` | `HanTa-Global-X.Y.Z.pkg` |
 | 버전 · 태그 | `vX.Y.Z` | `global-vX.Y.Z` (버전 번호는 따로 올린다) |
 | Homebrew Cask | `hanta` | `hanta-global` |
@@ -155,7 +155,7 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 - 단어 학습 — 사용자가 이어서 변환해 확정한 글자들(예: "대한민국" → 大韓民國)을 단어로 기억해 다음부터 후보로 제시한다. 기기 안에만 저장하고, 환경설정에서 지울 수 있다
 
 ### 4.6 환경설정 (P1)
-- 메뉴 막대 아이콘 없이 별도 Preferences 창 (`~/Library/Application Support/HanTa/config.json`)
+- 메뉴 막대 아이콘 없이 별도 Preferences 창. 설정은 `UserDefaults`에 저장한다
 - 한·영 전환 키 선택, 변환 단축키, 후보 창 스타일(행/열, 폰트 크기)
 - 앱별 모드 기억 on/off, 한자 변환 기록(사용 빈도·단어) 초기화
 - 앱 언어 선택 (§4.9)
@@ -187,7 +187,7 @@ override func recognizedEvents(_ sender: Any!) -> Int {
 - 이 경로는 입력 모니터링 권한이 필요 없고 §5.4의 금지 심볼도 쓰지 않는다.
 
 **조합형의 확장 지점**
-- `HanTaEngine`에 `Composer` 프로토콜을 둔다: `(상태, 키) → (새 상태, 커밋할 문자열)`. 한글 오토마타가 첫 구현이며, 두 제품이 함께 쓴다.
+- M6에서 `HanTaEngine`에 `Composer` 프로토콜을 둔다 (기본 앱만 있는 동안은 한글 오토마타를 직접 부른다): `(상태, 키) → (새 상태, 커밋할 문자열)`. 한글 오토마타가 첫 구현이며, 두 제품이 함께 쓴다.
 - 새 조합형 언어는 세 조건을 모두 채워야 받는다: 재배포 조건이 확인된 데이터(§8.3 기준), 외부 의존성과 네트워크 없음(§5), 해당 언어 사용자의 유지보수 참여.
 - 두 번째 조합형 언어가 실제로 들어오기 전에는 프로토콜을 더 일반화하지 않는다.
 
@@ -248,7 +248,7 @@ IMK 입력기는 시스템이 정식 입력 소스로 인정한 컴포넌트이�
 | 입력 모니터링 (Input Monitoring) | ❌ | `CGEventTap`·IOHID 미사용. IMK 콜백만 사용 |
 | 손쉬운 사용 (Accessibility) | ❌ | `AXIsProcessTrusted`·AX API 미사용 |
 | 네트워크 | ❌ | 런타임 통신 없음. 사전은 빌드 타임에만 생성 (§8.3) |
-| 파일·폴더 접근 (문서/데스크탑/다운로드) | ❌ | 설정과 학습 데이터는 `~/Library/Application Support/HanTa/`에만 기록 |
+| 파일·폴더 접근 (문서/데스크탑/다운로드) | ❌ | 설정과 학습 데이터는 앱 컨테이너(`~/Library/Containers/<Bundle ID>/`)에만 기록 |
 | 화면 기록 | ❌ | 미사용 |
 | 마이크 · 카메라 | ❌ | 미사용 |
 | 연락처 · 캘린더 · 사진 | ❌ | 미사용 |
@@ -273,7 +273,7 @@ IMK 입력기는 시스템이 정식 입력 소스로 인정한 컴포넌트이�
 1. **금지 심볼 검사** — 소스 전체에서 아래 심볼이 등장하면 빌드 실패
    `CGEvent`, `CGEventTap`, `AXIsProcessTrusted`, `AXUIElement`, `IOHIDRequestAccess`, `URLSession`, `NSURLConnection`, `SMAppService`, `UNUserNotificationCenter`
 2. **Info.plist 검사** — `NS...UsageDescription`으로 끝나는 키가 **하나도 없어야** 통과. 권한 요청 문구가 없다는 것은 권한을 요청할 수 없다는 뜻이다.
-3. **Entitlements 검사** — Hardened Runtime과 **App Sandbox를 켜되**, `com.apple.security.network.client`를 포함한 어떤 추가 entitlement도 없어야 통과.
+3. **Entitlements 검사** — Hardened Runtime과 **App Sandbox를 켜되**, 추가 entitlement는 입력기 연결 이름을 등록하는 `mach-register` 예외 하나만 허용한다 (§7.2). `com.apple.security.network.client`를 포함해 그 밖의 항목이 있으면 실패.
    > **App Sandbox는 무권한 원칙의 증명이다.** 샌드박스가 켜진 입력기는 시스템 전역 키보드 접근이 OS 차원에서 봉쇄된다. "키로거가 아니다"를 코드 리뷰가 아니라 운영체제가 보증하게 만드는 장치이므로, 켤 수 있다면 반드시 켠다 (§7.2).
 4. **제품 경계 검사** — 기본 앱의 바이너리에 글로벌 전용 코드(`LayoutCatalog`)가 없어야 통과. 1~3번 검사는 두 앱에 모두 실행한다.
 5. **설치 후 검증** — 릴리스 체크리스트에 "새 사용자 계정에서 설치 → 한글·영문·한자 입력 → 권한 대화상자 0회"를 포함한다.
@@ -295,7 +295,7 @@ IMK 입력기는 시스템이 정식 입력 소스로 인정한 컴포넌트이�
 | 항목 | 결정 | 사유 |
 |---|---|---|
 | 언어 | **Swift 5.9+ (단일 언어)** | IMK는 Objective-C 프레임워크지만 Swift에서 완전히 사용 가능. C/C++/Rust 혼합은 빌드 복잡도와 브릿지 비용만 늘리고, 한글 오토마타는 성능 병목이 아님 |
-| IDE / 빌드 | **Xcode 15+** | IMK 앱 번들 구성, 코드 서명, 공증, Instruments 프로파일링이 모두 통합됨 |
+| IDE / 빌드 | **Xcode 16+** | IMK 앱 번들 구성, 코드 서명, 공증, Instruments 프로파일링이 모두 통합됨 |
 | UI 프레임워크 | **AppKit (Storyboard 최소 사용)** | 입력기는 `LSUIElement` 백그라운드 데몬. SwiftUI는 Preferences 창에만 선택적으로 사용 |
 | 동시성 | 메인 스레드 단일 스레드 모델 | IMK 콜백은 메인 스레드에서 온다. 사전 조회만 필요 시 백그라운드 + `@MainActor` 복귀 |
 | 의존성 | **외부 의존성 0** | 시스템 프레임워크(InputMethodKit, AppKit, SQLite3)만 사용. 서명·공증·감사 부담 최소화이자 §5 검증 가능성의 전제 |
@@ -331,15 +331,18 @@ HanTa-IME-macOS/
 ├── HanTaGlobal/                  # HanTaGlobal 타깃에만 들어가는 파일
 │   ├── LayoutCatalog.swift          # 시스템 키보드 레이아웃 목록 (§4.8)
 │   ├── LanguageSettings.swift       # 입력 언어 설정 화면 (§4.8)
-│   ├── GlobalEdition.swift          # 추가한 언어를 포함한 모드 목록
-│   └── Info.plist
+│   └── GlobalEdition.swift          # 추가한 언어를 포함한 모드 목록
 ├── Config/                       # 타깃별 이름·Bundle ID·버전 (.xcconfig)
 │   ├── HanTa.xcconfig
+│   ├── HanTa-Info.plist
+│   ├── HanTa.entitlements
 │   └── HanTaGlobal.xcconfig
 ├── HanTaEngine/                  # 로컬 SPM 패키지 — AppKit/IMK import 금지
 │   ├── Sources/HanTaEngine/
-│   │   ├── Composer.swift           # 조합형 언어의 공통 프로토콜 (§4.8)
-│   │   ├── HangulAutomata.swift     # 두벌식 조합 오토마타 (순수 함수)
+│   │   ├── HangulAutomaton.swift    # 두벌식 조합 오토마타 (순수 함수)
+│   │   ├── InputRouter.swift        # 키마다 소비·확정·전환을 정하는 규칙표 (§6.3-3)
+│   │   ├── CrashLoopDetector.swift  # 연속 비정상 종료 판정 (§8.4)
+│   │   ├── Composer.swift           # 조합형 언어의 공통 프로토콜 (M6, §4.8)
 │   │   ├── KeyLayout.swift          # keyCode → 자소 매핑 테이블
 │   │   ├── HanjaDictionary.swift    # 음-한자 조회
 │   │   └── FrequencyStore.swift     # 사용 빈도·단어 학습
@@ -372,8 +375,8 @@ HanTa-IME-macOS/
 | 키 | 값 | 역할 |
 |---|---|---|
 | `LSUIElement` | `true` | Dock 아이콘 숨김 (백그라운드 에이전트) |
-| `InputMethodConnectionName` | `HanTa_Connection` (Global은 `HanTaGlobal_Connection`) | IMKServer 생성 시 이름과 **정확히 일치**해야 함 |
-| `InputMethodServerControllerClass` | `$(PRODUCT_MODULE_NAME).HanTaInputController` | 컨트롤러 클래스 지정 |
+| `InputMethodConnectionName` | `$(PRODUCT_BUNDLE_IDENTIFIER)_Connection` | macOS 27.2는 다른 이름을 넣어도 이 형식으로 등록한다. entitlement의 이름과 **정확히 일치**해야 함 |
+| `InputMethodServerControllerClass` | `HanTaInputController` (`@objc` 이름. 모듈 이름을 붙이지 않는다) | 컨트롤러 클래스 지정 |
 | `ComponentInputModeDict` | (dict) | 입력 소스 정의 — `tsInputModeScriptKey: smKorean`, repertoire `Hang`/`Hani`/`Latn` |
 | `TISIntendedLanguage` | `ko` | TIS 등록 언어 |
 | `NS…UsageDescription` | **없음** | 권한 요청 문구가 하나도 없어야 한다 (§5.4) |
@@ -396,7 +399,7 @@ HanTa-IME-macOS/
 |---|---|---|
 | **M0. 부트스트랩** | Xcode 프로젝트, HanTaEngine 패키지 분리, Info.plist, IMKServer 기동, 자동 배포 스크립트, `SafetyValve` 골격, `check-permissions.sh` | 입력 소스 목록에 HanTa가 뜨고, CI 권한 검사가 통과 |
 | **M1. 영문 입력 + 모드 전환** | 패스스루 영문 입력, `ModeController`, `Shift+Space` 전환, `TextClient` 어댑터 | HanTa만 선택한 상태로 영문 문서를 끝까지 작성 가능. 한/영 키 keyCode 확정 |
-| **M2. 한글 오토마타** | `HangulAutomata` + XCTest 스위트 | 두벌식 전 조합·겹받침·역조합 테스트 100% 통과 |
+| **M2. 한글 오토마타** | `HangulAutomaton` + XCTest 스위트 | 두벌식 전 조합·겹받침·역조합 테스트 100% 통과 |
 | **M3. 한자 변환** | SQLite 사전 빌드 파이프라인 + `IMKCandidates` 후보 창 | 글자 단위 변환이 Safari·Xcode·Pages에서 동작 |
 | **M4. 안정화** | 호환성 매트릭스, 앱별 모드 기억, 다국어 UI(§4.9), 크래시 로깅, XCUITest 회귀 스위트 | 주요 앱 10종에서 조합 유실·중복 입력 0건. 한국어·영어·중국어(간체·번체)·일본어 문구 누락 0건 |
 | **M5. HanTa v1.0 릴리스** | 코드 서명·공증, README, 설치 가이드 | Gatekeeper 경고 없이 설치되고, **권한 대화상자 0회** |
@@ -426,7 +429,9 @@ HanTa-IME-macOS/
 
 샌드박스는 제약이 아니라 §5 무권한 원칙의 **증명 수단**이다. 샌드박스가 켜지는 순간 입력기는 시스템 전역 키보드 접근이 원천적으로 불가능해지므로, 사용자는 코드를 읽지 않고도 한타가 키로거가 아님을 확인할 수 있다. README의 핵심 셀링포인트가 여기서 나온다.
 
-**M1 검증 항목** — Apple이 샌드박스 입력기의 필수 entitlement를 문서화하지 않았고(FB13392624), `SecureEventInput` 활성 시 제약이 보고되어 있다(FB13392636). 실기에서 최소 entitlement 조합을 찾아 `docs/RELEASE.md`에 기록한다. 후보 창이나 입력 소스 전환이 깨지면 **샌드박스만 끄고 Hardened Runtime은 유지하는 폴백**을 택하며, 이 경우 README 문구도 함께 수정한다.
+**검증 결과 (2027-01-01, macOS 27.2)** — 샌드박스만 켜면 `IMKServer`가 연결을 등록하지 못해 키가 오지 않는다(`deny mach-register`). `com.apple.security.temporary-exception.mach-register.global-name`에 `<Bundle ID>_Connection` **하나만** 허용하면 등록된다. 이 예외는 자기 연결 이름을 등록하게 할 뿐, 네트워크·파일·다른 앱에 접근하게 하지 않으며 권한 대화상자와도 관계없다. `Tools/check-permissions.sh`는 이 이름 하나만 허용하고 나머지는 모두 실패로 처리한다.
+
+남은 검증 항목은 입력 소스로 설치한 상태에서의 후보 창과 `SecureEventInput` 동작이다(FB13392636). 문제가 생기면 **샌드박스만 끄고 Hardened Runtime은 유지하는 폴백**을 택하며, 이 경우 README 문구도 함께 수정한다.
 
 ### 7.3 오픈소스 운영
 
@@ -442,7 +447,7 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
 - 재현 가능한 빌드 지향 — 외부 의존성 0(§6.1)이므로 누구나 소스에서 빌드해 배포본과 대조할 수 있다. 이것이 입력기 프로젝트의 신뢰 기반이다.
 
 ### 배포 준비 체크리스트
-- [ ] Developer ID Application 인증서로 코드 서명 (Hardened Runtime 켬, 추가 entitlement 0)
+- [ ] Developer ID Application 인증서로 코드 서명 (Hardened Runtime 켬, 추가 entitlement는 §7.2의 연결 이름 예외뿐)
 - [ ] `notarytool submit --wait` 공증 및 `stapler staple`
 - [ ] 사용자 설치 경로 `~/Library/Input Methods/` 기준 배포 (관리자 권한 불필요)
 - [ ] 새 사용자 계정에서 설치 → 한글·영문·한자 입력 → **권한 대화상자 0회 확인**

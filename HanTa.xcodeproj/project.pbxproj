@@ -1,0 +1,242 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4A1100000000000000000001 /* HanTaEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 4A1100000000000000000002 /* HanTaEngine */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4A1100000000000000000003 /* HanTa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HanTa.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4A1100000000000000000004 /* HanTa */ = {isa = PBXFileSystemSynchronizedRootGroup; path = HanTa; sourceTree = "<group>"; };
+		4A1100000000000000000005 /* Resources */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Resources; sourceTree = "<group>"; };
+		4A1100000000000000000006 /* Config */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Config; sourceTree = "<group>"; };
+		4A1100000000000000000007 /* Tools */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Tools; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4A1100000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A1100000000000000000001 /* HanTaEngine in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4A1100000000000000000009 = {
+			isa = PBXGroup;
+			children = (
+				4A1100000000000000000004 /* HanTa */,
+				4A1100000000000000000005 /* Resources */,
+				4A1100000000000000000006 /* Config */,
+				4A1100000000000000000007 /* Tools */,
+				4A110000000000000000000A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4A110000000000000000000A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4A1100000000000000000003 /* HanTa.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4A110000000000000000000B /* HanTa */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4A110000000000000000000C /* Build configuration list for PBXNativeTarget "HanTa" */;
+			buildPhases = (
+				4A110000000000000000000D /* Sources */,
+				4A1100000000000000000008 /* Frameworks */,
+				4A110000000000000000000E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4A1100000000000000000004 /* HanTa */,
+				4A1100000000000000000005 /* Resources */,
+			);
+			name = HanTa;
+			packageProductDependencies = (
+				4A1100000000000000000002 /* HanTaEngine */,
+			);
+			productName = HanTa;
+			productReference = 4A1100000000000000000003 /* HanTa.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4A110000000000000000000F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1640;
+			};
+			buildConfigurationList = 4A1100000000000000000010 /* Build configuration list for PBXProject "HanTa" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				ko,
+				"zh-Hans",
+				"zh-Hant",
+				ja,
+			);
+			mainGroup = 4A1100000000000000000009;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4A1100000000000000000011 /* XCLocalSwiftPackageReference "HanTaEngine" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4A110000000000000000000A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4A110000000000000000000B /* HanTa */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4A110000000000000000000E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4A110000000000000000000D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4A1100000000000000000012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		4A1100000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 4A1100000000000000000006 /* Config */;
+			baseConfigurationReferenceRelativePath = HanTa.xcconfig;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+			};
+			name = Debug;
+		};
+		4A1100000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ONLY_ACTIVE_ARCH = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		4A1100000000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 4A1100000000000000000006 /* Config */;
+			baseConfigurationReferenceRelativePath = HanTa.xcconfig;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4A1100000000000000000010 /* Build configuration list for PBXProject "HanTa" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A1100000000000000000012 /* Debug */,
+				4A1100000000000000000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4A110000000000000000000C /* Build configuration list for PBXNativeTarget "HanTa" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A1100000000000000000013 /* Debug */,
+				4A1100000000000000000015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4A1100000000000000000011 /* XCLocalSwiftPackageReference "HanTaEngine" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = HanTaEngine;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4A1100000000000000000002 /* HanTaEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HanTaEngine;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4A110000000000000000000F /* Project object */;
+}

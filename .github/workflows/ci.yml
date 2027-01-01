@@ -23,8 +23,10 @@ jobs:
       - uses: actions/checkout@v5
       - name: Test HanTaEngine
         run: |
-          if [ -f HanTaEngine/Package.swift ]; then
-            swift test --package-path HanTaEngine
-          else
-            echo "::notice::HanTaEngine does not exist yet, so no tests were run."
-          fi
+          swift test --package-path HanTaEngine
+      - name: Build HanTa
+        run: |
+          xcodebuild -project HanTa.xcodeproj -scheme HanTa -configuration Release \
+            -derivedDataPath build HANTA_DEPLOY=NO build -quiet
+      - name: Check that no permission is required
+        run: Tools/check-permissions.sh build/Build/Products/Release/HanTa.app

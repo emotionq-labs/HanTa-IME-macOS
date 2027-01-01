@@ -13,6 +13,8 @@
 
 ---
 
+> 🚧 **개발 중입니다.** 아직 배포한 버전이 없습니다. 지금 소스에서 동작하는 것은 한글·영문 입력과 전환뿐이고, 아래의 한자 변환·환경설정·앱별 모드 기억은 구현 전입니다.
+
 한타는 macOS의 InputMethodKit으로 만든 오픈소스 한글·한자 입력기입니다.
 입력 소스 하나로 **한글과 영문을 모두 입력**하고, 한글을 한자로 변환합니다.
 
@@ -100,11 +102,11 @@ defaults write io.github.emotionq.inputmethod.HanTa HanTaSafeMode -bool YES && k
 
 ```bash
 rm -rf ~/Library/Input\ Methods/HanTa.app
-rm -rf ~/Library/Application\ Support/HanTa
 defaults delete io.github.emotionq.inputmethod.HanTa
 ```
 
-3. 로그아웃 후 다시 로그인합니다.
+3. Finder의 **이동 → 폴더로 이동…** 에서 `~/Library/Containers`를 열고 `io.github.emotionq.inputmethod.HanTa`(또는 `HanTa`) 폴더를 휴지통에 넣습니다. 설정과 한자 변환 기록이 여기에 있습니다.
+4. 로그아웃 후 다시 로그인합니다.
 
 ## 사용법
 
@@ -140,6 +142,9 @@ defaults delete io.github.emotionq.inputmethod.HanTa
 ```bash
 # 조합 엔진 테스트 — 입력기를 설치하지 않고도 실행됩니다
 swift test --package-path HanTaEngine
+
+# 설치하지 않고 앱만 빌드 (Xcode 16 이상)
+xcodebuild -project HanTa.xcodeproj -scheme HanTa HANTA_DEPLOY=NO build
 ```
 
 한타는 두 부분으로 나뉩니다.

@@ -1,0 +1,12 @@
+// Product identity and version of HanTa. HanTa Global gets its own file (PLAN 2.1).
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+PRODUCT_NAME = HanTa
+PRODUCT_MODULE_NAME = HanTa
+PRODUCT_BUNDLE_IDENTIFIER = io.github.emotionq.inputmethod.HanTa
+INFOPLIST_FILE = Config/HanTa-Info.plist
+CODE_SIGN_ENTITLEMENTS = Config/HanTa.entitlements
+
+// YES copies a debug build to ~/Library/Input Methods after every build. Pass HANTA_DEPLOY=NO to only build.
+HANTA_DEPLOY = YES

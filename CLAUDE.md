@@ -5,11 +5,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 HanTa (한타) is a Korean/Hanja input method for macOS 13+, written in Swift on InputMethodKit (IMK). One input source
 handles Hangul, Latin and Hanja conversion.
 
-## Status: design only, no code yet
+## Status: Hangul and Latin typing work, the rest is not built
 
-The repository holds documents and GitHub workflows. `HanTaEngine/`, `HanTa.xcodeproj`, `Tools/`, `docs/SETUP.md`,
-`docs/COMPATIBILITY.md` and `CODE_OF_CONDUCT.md` are referenced by the docs but do not exist. README describes the
-intended product, not the current state. Update this section as milestones land.
+M0 to M2 are in the source: the app shell, mode switching and the Hangul automaton. Hanja, the settings window, per-app modes,
+the localized UI and `HanTaGlobal` are not. `docs/SETUP.md`, `docs/COMPATIBILITY.md` and `CODE_OF_CONDUCT.md` are referenced but
+missing. README describes the intended product. Update this section as milestones land.
 
 - `docs/PLAN.md`: the design. Read the relevant section before implementing; §6.2 is the target layout, §7 the milestones
   (M0 bootstrap → M1 Latin + mode switch → M2 Hangul automaton → M3 Hanja → M4 stabilization → M5 HanTa release → M6 HanTa Global), §10 next actions.
@@ -17,19 +17,21 @@ intended product, not the current state. Update this section as milestones land.
 
 ## Commands
 
-These work once the engine package and the Xcode project exist:
-
 ```bash
 swift test --package-path HanTaEngine                                      # all engine tests; needs no installed IME
 swift test --package-path HanTaEngine --filter <TestClass>/<testMethod>    # a single test
-open HanTa.xcodeproj    # ⌘B builds; a Run Script phase is planned to deploy to ~/Library/Input Methods/
+xcodebuild -project HanTa.xcodeproj -scheme HanTa -derivedDataPath build HANTA_DEPLOY=NO build    # build without installing
+Tools/check-permissions.sh [path/to/HanTa.app]                             # the zero-permission rule, also run by CI
 ```
+
+**A Debug build installs itself** to `~/Library/Input Methods/` and restarts HanTa (`Tools/deploy.sh`, a scheme post-build action),
+unless `HANTA_DEPLOY=NO` is passed. Files added under `HanTa/` and `Resources/` join the target without editing the project.
 
 The system launches an input method, so Xcode's Run button cannot debug it: use Debug → Attach to Process → HanTa, or
 `os_log` (subsystem `io.github.emotionq.HanTa`).
 
 A bug in the installed IME can block typing in every app. Keep Apple's Korean input source enabled before deploying a
-build. The planned recovery switch passes every key through:
+build. Safe mode passes every key through; it also turns on by itself after three crashes in a minute:
 
 ```bash
 defaults write io.github.emotionq.inputmethod.HanTa HanTaSafeMode -bool YES && killall HanTa
@@ -41,11 +43,12 @@ HanTa must never trigger a system permission dialog. This is the product's core 
 
 - Forbidden anywhere in the source: `CGEvent`, `CGEventTap`, `AXIsProcessTrusted`, `AXUIElement`, `IOHIDRequestAccess`,
   `URLSession`, `NSURLConnection`, `SMAppService`, `UNUserNotificationCenter`.
-- No `NS…UsageDescription` key in `Info.plist`. App Sandbox and Hardened Runtime are on, with no other entitlement.
+- No `NS…UsageDescription` key in `Info.plist`. App Sandbox and Hardened Runtime are on. The only other
+  entitlement lets IMKServer register `<bundle ID>_Connection`; without it no key arrives (§7.2).
 - No third-party dependencies, only Apple system frameworks.
 - Global hotkeys, key remapping, text expansion, clipboard history and usage statistics are permanent non-goals (§5.3).
 
-`Tools/check-permissions.sh` is meant to enforce this in CI but is not written yet, so nothing checks it automatically.
+`Tools/check-permissions.sh` enforces this in CI.
 
 ## Architecture
 
@@ -56,6 +59,7 @@ HanTa must never trigger a system permission dialog. This is the product's core 
 
 Decisions that span several files:
 
+- `InputRouter` in the engine holds the key rules as a pure function, so add key behavior there with a test, not in the controller.
 - `handle(_:client:)` returns `true` when it consumes a key and `false` to pass it through. Latin mode always returns
   `false`, so the system layout produces the text (dead keys, Option characters, Dvorak). Safe mode and secure input
   (`IsSecureEventInputEnabled()`) pass keys through too.
@@ -74,7 +78,7 @@ Decisions that span several files:
   workarounds go in `ClientProfile`, keyed by bundle ID. Use `NSRange(location: NSNotFound, length: 0)` as the default
   `replacementRange`.
 - IMK finds the controller by name: annotate it `@objc(HanTaInputController)`. Read `InputMethodConnectionName` from
-  `Info.plist` instead of repeating the string; a mismatch keeps the input source from appearing or receiving keys.
+  `Info.plist` instead of repeating the string. macOS always registers `<bundle ID>_Connection`, whatever the plist says.
 - Hanja data (PLAN §8.3): readings come from Unihan; glosses (훈) are written by hand in `Resources/hanja_hun.tsv`. Never
   import libhangul's `hanja.txt` or another dictionary, and v1.0 ships no word dictionary.
 - `hanja_dict.db` is generated at build time from both (Unihan is SHA-256 verified) and never committed. Network access exists
@@ -85,7 +89,6 @@ Decisions that span several files:
 - Git flow, described in `CONTRIBUTING.md`: work on `feature/*` or `bugfix/*` and open PRs into `develop`. `main` and
   `develop` reject direct pushes, and other branch prefixes fail the `branch-policy` check.
 - Required checks are `test (macos-15)` and `branch-policy`. Renaming the CI job or changing its OS blocks every merge.
-  The `test` job passes without running anything while `HanTaEngine/Package.swift` is missing.
 - Every commit needs `Signed-off-by` (`git commit -s`); the DCO workflow checks it.
 - The license is `MIT OR Apache-2.0`, the same as MasterQ and LyricQ. Source files need no license header. Third-party
   data must be recorded in `NOTICE`.

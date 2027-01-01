@@ -29,7 +29,7 @@ macOS 입력기는 **Mac App Store로 배포할 수 없다.** Apple Developer Re
 샌드박스를 켜는 것은 제약이 아니라 **[무권한 원칙](PLAN.md#5-권한-정책--무권한zero-permission-원칙)의 증명**이다. 샌드박스가 켜진 입력기는 시스템 전역 키보드 접근이 OS 차원에서 봉쇄되므로, "키로거가 아니다"를 코드 리뷰가 아니라 운영체제가 보증한다. README의 핵심 셀링포인트가 여기서 나온다.
 
 **주의 (M1 검증 항목)**
-- Apple이 샌드박스 입력기에 필요한 entitlement를 명확히 문서화하지 않았다 (FB13392624). 실기에서 최소 조합을 찾아 여기에 기록한다.
+- Apple이 샌드박스 입력기에 필요한 entitlement를 명확히 문서화하지 않았다 (FB13392624). 실험으로 확인한 최소 조합은 **App Sandbox + `com.apple.security.temporary-exception.mach-register.global-name`(`<Bundle ID>_Connection` 하나)** 이다 (2027-01-01, macOS 27.2).
 - `SecureEventInput` 활성 상태에서 샌드박스 입력기의 동작에 제약이 보고되어 있다 (FB13392636). 한타는 보안 입력 시 어차피 패스스루하므로 영향이 없어야 하지만, 확인 후 결과를 적는다.
 - 샌드박스로 인해 입력 소스 전환이나 후보 창에 문제가 생기면, **샌드박스를 끄고 Hardened Runtime만 유지하는 폴백**을 택한다. 이 경우 README의 관련 문구도 함께 수정해야 한다.
 
@@ -172,7 +172,7 @@ codesign -dvvv --entitlements - payload/Library/Input\ Methods/HanTa.app
 - [ ] 앱 언어를 한국어·영어·중국어(간체·번체)·일본어로 바꿨을 때 번역 누락과 잘린 문구 없음 (설치 화면 포함)
 - [ ] 한자 변환 정상
 - [ ] **시스템 권한 대화상자 0회** ← 최우선 확인
-- [ ] entitlements 출력에 App Sandbox만 있고 그 외 추가 항목 없음
+- [ ] `Tools/check-permissions.sh <HanTa.app>` 통과 — App Sandbox와 연결 이름 예외 외에 추가 entitlement 없음
 - [ ] README의 제거 절차대로 완전히 제거됨
 - [ ] 기본 앱과 Global을 함께 설치해도 각각 입력되고, 하나를 제거해도 다른 하나가 정상
 
@@ -217,7 +217,7 @@ shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | ✅ | macOS 버전·앱 번들 ID·키 순서 필수 |
 | `CODE_OF_CONDUCT.md` | ⬜ | Contributor Covenant v2.1 |
 | `.github/workflows/branch-policy.yml` | ✅ | Git flow 브랜치 검사 |
-| `.github/workflows/ci.yml` | 🚧 | 엔진 테스트만. 빌드·권한 검사는 위 4절 |
+| `.github/workflows/ci.yml` | 🚧 | 엔진 테스트 · 빌드 · 권한 검사. 릴리스 자동화는 위 4절 |
 | `docs/COMPATIBILITY.md` | ⬜ | 앱별 호환성 매트릭스 |
 
 ### 배포 시 지켜야 할 것

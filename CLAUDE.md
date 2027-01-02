@@ -25,6 +25,7 @@ xcodebuild test -project HanTa.xcodeproj -scheme HanTa -derivedDataPath build HA
 xcodebuild -project HanTa.xcodeproj -scheme HanTa -derivedDataPath build HANTA_DEPLOY=NO build    # build without installing
 Tools/check-permissions.sh [path/to/HanTa.app]                             # the zero-permission rule, also run by CI
 Tools/check-strings.py                                                     # missing translations and unused keys, also run by CI
+Tools/build-pkg.sh                                                         # unsigned installer in build/pkg; --release signs and notarizes
 ```
 
 **A Debug build installs itself** to `~/Library/Input Methods/` and restarts HanTa (`Tools/deploy.sh`, a scheme post-build action),

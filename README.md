@@ -67,6 +67,25 @@ open HanTa.xcodeproj
 
 Xcode에서 `⌘B`로 빌드하면 `~/Library/Input Methods/`에 자동 배포됩니다. 이후 위 3~6번 과정을 따릅니다.
 
+### 서명과 공증
+
+배포하는 `.pkg`는 두 가지를 거칩니다.
+
+- **서명**: 안에 든 앱은 `Developer ID Application`, `.pkg`는 `Developer ID Installer` 인증서로 서명합니다. 누가 만들었는지와, 그 뒤로 내용이 바뀌지 않았는지를 macOS가 확인할 수 있습니다.
+- **공증(notarization)**: Apple에 보내 악성 코드 자동 검사를 받습니다. Apple이 앱의 기능이나 품질을 심사했다는 뜻은 아닙니다.
+
+> 🚧 아직 서명해서 배포한 버전이 없습니다. 첫 릴리스부터 적용하며, **서명하지 않은 `.pkg`는 배포하지 않습니다.**
+
+입력기는 모든 키 입력을 다루므로 설치하기 전에 확인하는 것이 좋습니다. 내려받은 폴더에서 실행합니다.
+
+```bash
+pkgutil --check-signature HanTa-x.y.z.pkg           # 서명한 사람과 인증서
+spctl --assess --type install -vv HanTa-x.y.z.pkg   # accepted, source=Notarized Developer ID가 나와야 합니다
+shasum -a 256 -c HanTa-x.y.z.pkg.sha256             # 함께 올린 체크섬과 같은지
+```
+
+소스에서 직접 빌드한 한타에는 개발자 인증서가 없는 로컬 서명(ad-hoc)이 붙습니다. 빌드한 Mac에서 쓰는 데는 문제가 없지만, 다른 사람에게 나눠 주는 용도로는 맞지 않습니다.
+
 ### 설치가 안 될 때
 
 **입력 소스 목록에 한타가 보이지 않습니다**
@@ -79,11 +98,7 @@ killall -9 cfprefsd
 
 **"확인되지 않은 개발자" 경고가 뜹니다**
 
-배포되는 `.pkg`는 Apple의 공증(notarization)을 받은 파일이므로 정상적으로는 경고가 뜨지 않습니다. 경고가 보인다면 파일이 손상되었을 수 있으니 Releases에서 다시 내려받아 주세요. 서명은 아래로 확인할 수 있습니다.
-
-```bash
-spctl --assess --type install -vv HanTa-x.y.z.pkg
-```
+배포하는 `.pkg`는 Apple의 공증을 받으므로 정상이라면 경고가 뜨지 않습니다. **경고를 무시하고 설치하지 마세요.** Releases에서 다시 내려받고, [서명과 공증](#서명과-공증)의 명령으로 확인해 주세요. 그래도 경고가 뜨면 이슈로 알려 주세요.
 
 **타이핑이 아예 되지 않습니다**
 
@@ -102,6 +117,7 @@ defaults write io.github.emotionq.inputmethod.HanTa HanTaSafeMode -bool YES && k
 
 ```bash
 rm -rf ~/Library/Input\ Methods/HanTa.app
+pkgutil --volume ~ --forget io.github.emotionq.inputmethod.HanTa   # .pkg로 설치했을 때만
 defaults delete io.github.emotionq.inputmethod.HanTa
 ```
 

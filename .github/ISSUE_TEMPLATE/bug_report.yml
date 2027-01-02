@@ -1,0 +1,74 @@
+name: 버그 신고
+description: 한타가 예상과 다르게 동작합니다
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        입력기 버그는 **재현 정보**가 없으면 고치기 어렵습니다. 아래 항목을 채워 주세요.
+
+  - type: input
+    id: macos
+    attributes:
+      label: macOS 버전
+      placeholder: "14.5"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: edition
+    attributes:
+      label: 제품
+      options: [한타, HanTa Global]
+    validations:
+      required: true
+
+  - type: input
+    id: hanta
+    attributes:
+      label: 한타 버전
+      description: 환경설정 → 정보 또는 설치한 pkg 파일명
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: app
+    attributes:
+      label: 문제가 생긴 앱과 번들 ID
+      placeholder: "VS Code (com.microsoft.VSCode)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 입력 모드
+      options: [한글, 영문, 한자 변환 중, 추가한 언어 (HanTa Global), 모름]
+    validations:
+      required: true
+
+  - type: textarea
+    id: keys
+    attributes:
+      label: 입력한 키 순서
+      description: 누른 키를 순서대로 적어 주세요
+      placeholder: "d, k, s, s, u, d 를 차례로 입력"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 결과와 실제 결과
+      placeholder: |
+        기대: 안녕
+        실제: ㅇㅏㄴㄴㅕㅇ (조합되지 않음)
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 그 밖에 참고할 내용
+      description: 다른 입력기에서도 같은 문제가 있는지, 특정 상황에서만 생기는지 등

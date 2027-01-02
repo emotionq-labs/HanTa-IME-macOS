@@ -1,0 +1,40 @@
+name: ci
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # "test (macos-15)" is a required status check on main and develop: renaming the job or the OS blocks every merge.
+  # HanTa is a macOS input method, so macOS is the only platform in the matrix.
+  test:
+    strategy:
+      matrix:
+        os: [macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test HanTaEngine
+        run: |
+          swift test --package-path HanTaEngine
+      - name: Check that no generated Hanja data is committed
+        run: test -z "$(git ls-files '*.db' '*Unihan*')"
+      - name: Check that every string is translated
+        run: Tools/check-strings.py
+      - name: Test HanTa against a fake app
+        run: |
+          xcodebuild test -project HanTa.xcodeproj -scheme HanTa -derivedDataPath build HANTA_DEPLOY=NO -quiet
+      - name: Build HanTa
+        run: |
+          xcodebuild -project HanTa.xcodeproj -scheme HanTa -configuration Release \
+            -derivedDataPath build HANTA_DEPLOY=NO build -quiet
+      - name: Check that no permission is required
+        run: Tools/check-permissions.sh build/Build/Products/Release/HanTa.app

@@ -17,9 +17,13 @@ final class HanjaStore {
         if dictionary == nil { Logger.hanta.fault("the Hanja dictionary could not be opened") }
     }
 
-    func candidates(for reading: String) -> [Hanja] {
-        let candidates = dictionary?.candidates(for: reading) ?? []
-        return learns ? frequency.sorted(candidates) : candidates
+    /// Remembered words that end with the syllable come first, the longest on top.
+    func candidates(for syllable: String, after preceding: String = "") -> [Hanja] {
+        let candidates = dictionary?.candidates(for: syllable) ?? []
+        guard learns else { return candidates }
+        let frequency = frequency
+        let words = preceding.indices.flatMap { frequency.words(for: preceding[$0...] + syllable) }
+        return words + frequency.sorted(candidates)
     }
 
     func record(_ hanja: Hanja) {

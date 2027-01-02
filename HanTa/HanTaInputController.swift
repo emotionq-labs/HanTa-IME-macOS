@@ -10,6 +10,8 @@ import InputMethodKit
 final class HanTaInputController: IMKInputController {
     private var state = InputState()
     private var deadKeys = DeadKeys()
+    /// A word that is about to replace its Hangul.
+    private var replacement: (() -> Void)?
     private let modes = ModeController.shared
     /// Bundle ID of the app being typed into. Kept, because asking for it is a call to that app.
     private var app: String?
@@ -19,6 +21,7 @@ final class HanTaInputController: IMKInputController {
     }
 
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
+        finishReplacement()
         guard let event, let client = IMKTextClient(sender) else { return false }
         // Commit before the app handles the click. Left to `commitComposition`, the text would arrive after it and pull the
         // cursor back.
@@ -35,7 +38,11 @@ final class HanTaInputController: IMKInputController {
         if app == nil { app = client.app }
         state.mode = modes.mode
         let result = InputRouter.handle(
-            input, state: state, switchKey: modes.switchKey, candidates: HanjaStore.shared.candidates)
+            input, state: state, switchKey: modes.switchKey
+        ) { syllable, preceding in
+            // Offer words only where the app lets HanTa see that it can replace the right text.
+            HanjaStore.shared.candidates(for: syllable, after: !preceding.isEmpty && client.isPreceded(by: preceding) ? preceding : "")
+        }
         apply(result, to: client)
         let isSwitched = result.state.mode != modes.mode
         if isSwitched || input.isTyping { modes.use(result.state.mode, in: app) }
@@ -152,26 +159,56 @@ final class HanTaInputController: IMKInputController {
     }
 
     private func commit(to client: TextClient) {
+        finishReplacement()
         commitAccent(to: client)
         apply(InputRouter.flush(state), to: client)
     }
 
     private func apply(_ result: InputResult, to client: TextClient) {
         let wasComposing = !state.composition.isEmpty
-        let previousConversion = state.conversion
+        let previous = state
         state = result.state
         // Inserting text replaces the composition on screen, so the old one needs no separate removal.
-        if !result.commit.isEmpty { client.insert(result.commit) }
+        if result.replacedCount > 0 {
+            replaceWord(result, before: previous, in: client)
+        } else if !result.commit.isEmpty {
+            client.insert(result.commit)
+        }
         if !state.composition.isEmpty || (wasComposing && result.commit.isEmpty) {
             client.showComposition(state.composition.text)
         }
-        if let chosen = result.chosen { HanjaStore.shared.record(chosen) }
-        guard state.conversion != previousConversion else { return }
+        // A word is counted once the next key shows where it ends.
+        if let chosen = result.chosen, result.replacedCount == 0 { HanjaStore.shared.record(chosen) }
+        if let word = result.word { HanjaStore.shared.record(word) }
+        guard state.conversion != previous.conversion else { return }
         if let conversion = state.conversion {
             CandidateWindow.shared.show(conversion, near: client.cursorRect()) { [weak self] in self?.choose($0) }
         } else {
             CandidateWindow.shared.hide()
         }
+    }
+
+    /// Waits until the app is done with the key. Chrome and Electron apps hold back ordinary text until then, but replace a
+    /// range at once, which would put the two in the wrong order.
+    private func replaceWord(_ result: InputResult, before previous: InputState, in client: TextClient) {
+        replacement = { [unowned self] in
+            let replaced = String(previous.preceding.suffix(result.replacedCount))
+            if client.isPreceded(by: replaced) {
+                client.insert(result.commit, replacing: replaced, and: previous.composition.text)
+            } else {
+                // The text changed while the list was open. Keep what was typed.
+                client.insert(previous.composition.text)
+                state = InputState(mode: state.mode)
+            }
+        }
+        DispatchQueue.main.async { [weak self] in self?.finishReplacement() }
+    }
+
+    /// Must run before anything else reaches the app.
+    private func finishReplacement() {
+        let pending = replacement
+        replacement = nil
+        pending?()
     }
 }
 

@@ -1304,31 +1304,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Hanja you choose and how often are saved only on this Mac. When off, nothing new is saved."
+            "value": "The Hanja you choose, words you convert in a row, and how often are saved only on this Mac. When off, nothing new is saved."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "選んだ漢字と回数をこのMacにだけ保存します。オフの間は新しく保存しません。"
+            "value": "選んだ漢字、続けて変換した単語とその回数をこのMacにだけ保存します。オフの間は新しく保存しません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "고른 한자와 횟수를 이 Mac에만 저장합니다. 끄면 새로 저장하지 않습니다."
+            "value": "고른 한자와 이어서 변환한 단어, 횟수를 이 Mac에만 저장합니다. 끄면 새로 저장하지 않습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选过的汉字和次数只保存在这台 Mac 上。关闭后不再保存新记录。"
+            "value": "选过的汉字、连续转换的词语及其次数只保存在这台 Mac 上。关闭后不再保存新记录。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選過的漢字和次數只儲存在這部 Mac 上。關閉後不再儲存新記錄。"
+            "value": "選過的漢字、連續轉換的詞語及其次數只儲存在這部 Mac 上。關閉後不再儲存新記錄。"
           }
         }
       }

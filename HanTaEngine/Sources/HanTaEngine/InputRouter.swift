@@ -36,6 +36,10 @@ public struct InputState: Equatable, Sendable {
     public internal(set) var conversion: Conversion?
     /// True between pressing right Command alone and releasing it, as long as no other key was pressed.
     var rightCommandIsAlone = false
+    /// Hangul committed directly before the composition, with nothing in between. A remembered word may replace it.
+    public internal(set) var preceding = ""
+    /// Hanja chosen one after another, directly before the composition. They become a word when something else follows.
+    var chain: Hanja?
 
     public init(mode: InputMode = .hangul, composition: Composition = Composition()) {
         self.mode = mode
@@ -49,8 +53,12 @@ public struct InputResult: Equatable, Sendable {
     public var commit: String
     /// True when the key must not reach the app.
     public var isConsumed: Bool
-    /// The Hanja that was just chosen, for learning.
+    /// The Hanja or word that was just chosen.
     public var chosen: Hanja?
+    /// How many syllables before the composition `commit` replaces as well. Not zero only for a word.
+    public var replacedCount = 0
+    /// Hanja that were converted in a row, for remembering them as a word.
+    public var word: Hanja?
 }
 
 /// Decides what every key does: whether HanTa consumes it, what gets committed and what is being composed.
@@ -75,9 +83,14 @@ public struct InputResult: Equatable, Sendable {
 /// | Left, Right, Page Up, Page Down | turn the page |
 /// | Esc, Delete, Option+Return | close the list and keep composing |
 public enum InputRouter {
-    /// - Parameter candidates: looks up the Hanja for a reading, in the order to show them.
+    /// Longer runs are more likely a sentence than a word.
+    static let longestWord = 8
+
+    /// - Parameter candidates: looks up the Hanja for a syllable, in the order to show them. The second argument is the Hangul
+    ///   directly before it; a word may cover the end of that and the syllable.
     public static func handle(
-        _ input: KeyInput, state: InputState, switchKey: SwitchKey, candidates: (String) -> [Hanja] = { _ in [] }
+        _ input: KeyInput, state: InputState, switchKey: SwitchKey,
+        candidates: (_ syllable: String, _ preceding: String) -> [Hanja] = { _, _ in [] }
     ) -> InputResult {
         switch input {
         case .modifiersChanged(let keyCode, let modifiers):
@@ -98,10 +111,17 @@ public enum InputRouter {
             return InputResult(state: state, commit: "", isConsumed: true)
         }
         let hanja = conversion.candidates[index]
-        var result = flush(state)
-        result.commit = hanja.character
-        result.isConsumed = true
+        var next = state
+        next.composition = Composition()
+        next.conversion = nil
+        next.preceding = ""
+        // Hangul in between ends the chain, and a word replaces that Hangul.
+        next.chain = state.chain.map {
+            Hanja(character: $0.character + hanja.character, reading: $0.reading + hanja.reading, gloss: "")
+        } ?? hanja
+        var result = InputResult(state: next, commit: hanja.character, isConsumed: true)
         result.chosen = hanja
+        result.replacedCount = hanja.reading.count - 1
         return result
     }
 
@@ -111,12 +131,20 @@ public enum InputRouter {
         next.composition = Composition()
         next.conversion = nil
         next.rightCommandIsAlone = false
-        return InputResult(state: next, commit: state.composition.text, isConsumed: false)
+        next.preceding = ""
+        next.chain = nil
+        var result = InputResult(state: next, commit: state.composition.text, isConsumed: false)
+        result.word = word(from: state.chain)
+        return result
+    }
+
+    private static func word(from chain: Hanja?) -> Hanja? {
+        chain.flatMap { (2...longestWord).contains($0.reading.count) ? $0 : nil }
     }
 
     /// Keys that open or drive the candidate list. Returns nil for every other key.
     private static func convert(
-        keyCode: UInt16, modifiers: KeyModifiers, state: InputState, candidates: (String) -> [Hanja]
+        keyCode: UInt16, modifiers: KeyModifiers, state: InputState, candidates: (String, String) -> [Hanja]
     ) -> InputResult? {
         var state = state
         state.rightCommandIsAlone = false
@@ -125,7 +153,7 @@ public enum InputRouter {
         guard var conversion = state.conversion else {
             guard isTrigger, state.mode == .hangul, !state.composition.isEmpty else { return nil }
             // Without candidates the key still must not insert a line break in the middle of a word.
-            state.conversion = Conversion(candidates: candidates(state.composition.text))
+            state.conversion = Conversion(candidates: candidates(state.composition.text, state.preceding))
             return InputResult(state: state, commit: "", isConsumed: true)
         }
 
@@ -176,7 +204,13 @@ public enum InputRouter {
         }
         let (composition, commit) = HangulAutomaton.add(jamo, to: state.composition)
         state.composition = composition
-        return InputResult(state: state, commit: commit, isConsumed: true)
+        var result = InputResult(state: state, commit: commit, isConsumed: true)
+        if !commit.isEmpty {
+            result.word = word(from: state.chain)
+            result.state.chain = nil
+            result.state.preceding = String((state.preceding + commit).suffix(longestWord - 1))
+        }
+        return result
     }
 
     private static func modifiersChanged(
@@ -192,7 +226,9 @@ public enum InputRouter {
         if switchKey == .rightCommand, wasAlone, keyCode == KeyCode.rightCommand, modifiers.isEmpty {
             return toggleMode(state, isConsumed: false)
         }
-        return InputResult(state: state, commit: result?.commit ?? "", isConsumed: false)
+        var passed = InputResult(state: state, commit: result?.commit ?? "", isConsumed: false)
+        passed.word = result?.word
+        return passed
     }
 
     private static func toggleMode(_ state: InputState, isConsumed: Bool) -> InputResult {

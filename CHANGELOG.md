@@ -2,9 +2,13 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고 [유의적 버전](https://semver.org/lang/ko/)을 사용합니다.
 
-기본 한타의 변경을 적습니다. 아직 배포한 버전은 없습니다.
+기본 한타의 변경을 적습니다.
 
 ## [Unreleased]
+
+## [0.1.0-beta.1] - 2027-01-02
+
+첫 공개 버전입니다. **소스만 공개하며 설치 파일은 없습니다.** 쓰려면 [소스에서 빌드](README.md#방법-3--소스에서-빌드)해 주세요.
 
 ### 추가
 
@@ -35,4 +39,5 @@
 
 앱별 확인 결과는 [앱 호환성](docs/COMPATIBILITY.md)에 있습니다.
 
-[Unreleased]: https://github.com/emotionq-labs/HanTa-IME-macOS/commits/develop
+[Unreleased]: https://github.com/emotionq-labs/HanTa-IME-macOS/compare/v0.1.0-beta.1...develop
+[0.1.0-beta.1]: https://github.com/emotionq-labs/HanTa-IME-macOS/releases/tag/v0.1.0-beta.1

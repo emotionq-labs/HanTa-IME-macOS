@@ -7,6 +7,8 @@ handles Hangul, Latin and Hanja conversion.
 
 ## Status: M4 in progress
 
+`0.1.0-beta.1` is a source-only prerelease: there are no signing certificates yet, and an unsigned package is never published.
+
 M0 to M3 are in the source (app shell, mode switching, Hangul automaton, Hanja conversion), and from M4 per-app modes, the input
 menu, the settings window, the notice after automatic safe mode and remembering converted words. `ClientProfile` and `HanTaGlobal` are not.
 App checks go in `docs/COMPATIBILITY.md`: all ten apps are done once with a development build and must be repeated for a

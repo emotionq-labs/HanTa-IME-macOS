@@ -1,5 +1,5 @@
 // Product identity and version of HanTa. HanTa Global gets its own file (PLAN 2.1).
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 0.1.0-beta.1
 CURRENT_PROJECT_VERSION = 1
 
 PRODUCT_NAME = HanTa

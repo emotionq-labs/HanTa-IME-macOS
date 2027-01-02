@@ -2,7 +2,7 @@
 
 > 대상: 릴리스 권한이 있는 메인테이너
 > 배포 채널: GitHub Releases (`.pkg`) + Homebrew Cask
-> 관련 문서: [기획서](PLAN.md) · [설치 방법(사용자용)](../README.md#설치)
+> 관련 문서: [`0.1.0` 할 일](RELEASE-0.1.0.md) · [기획서](PLAN.md) · [설치 방법(사용자용)](../README.md#설치)
 
 ---
 
@@ -51,13 +51,12 @@ security find-identity -v -p codesigning   # Developer ID Application
 security find-identity -v                  # Developer ID Installer 포함
 ```
 
-공증용 자격 증명은 앱 암호로 키체인 프로파일에 저장해 둔다 (계정 암호를 스크립트에 넣지 않는다).
+공증용 자격 증명은 앱 암호로 키체인 프로파일에 저장해 둔다. 앱 암호는 명령에 적지 않고, 물어볼 때 입력한다 (명령에 적으면 셸 기록에 남는다).
 
 ```bash
 xcrun notarytool store-credentials "HanTa-Notary" \
   --apple-id "<APPLE_ID>" \
-  --team-id "<TEAM_ID>" \
-  --password "<앱 암호>"
+  --team-id "<TEAM_ID>"
 ```
 
 ---

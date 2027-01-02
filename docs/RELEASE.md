@@ -110,55 +110,36 @@ Distribution XML에 다음을 넣는다.
 
 공용 코드의 보안 수정은 두 제품을 모두 릴리스한다.
 
-### ② 아카이브 및 앱 서명
-```bash
-xcodebuild -project HanTa.xcodeproj -scheme HanTa \
-  -configuration Release archive \
-  -archivePath build/HanTa.xcarchive \
-  CODE_SIGN_IDENTITY="Developer ID Application" \
-  OTHER_CODE_SIGN_FLAGS="--timestamp --options=runtime"
-```
-- **유니버설 바이너리** — `ARCHS=arm64 x86_64`, `ONLY_ACTIVE_ARCH=NO`
-- **Hardened Runtime 켬** (`--options=runtime`) — 공증의 전제 조건
-- **타임스탬프 필수** (`--timestamp`)
+### ②~⑤ 빌드 · 서명 · 공증
 
-### ③ pkg 빌드
-```bash
-# 페이로드 루트 구성: payload/Library/Input Methods/HanTa.app
-pkgbuild --root payload \
-         --install-location "$HOME" \
-         --identifier io.github.emotionq.inputmethod.HanTa \
-         --version "$VERSION" \
-         --scripts Packaging/scripts \
-         build/HanTa-component.pkg
+`Tools/build-pkg.sh`가 한 번에 처리한다. 릴리스할 커밋을 체크아웃하고 실행한다.
 
-productbuild --distribution Packaging/Distribution.xml \
-             --package-path build \
-             build/HanTa-$VERSION-unsigned.pkg
+```bash
+Tools/build-pkg.sh             # 서명 없음. 이 Mac에서 구성을 시험할 때만 쓰고 배포하지 않는다
+Tools/build-pkg.sh --release   # 서명 · 공증 · 스테이플. 결과는 build/pkg/
 ```
 
-### ④ pkg 서명
-```bash
-productsign --sign "Developer ID Installer: <NAME> (<TEAM_ID>)" \
-            build/HanTa-$VERSION-unsigned.pkg \
-            build/HanTa-$VERSION.pkg
-```
+| 단계 | 하는 일 |
+|---|---|
+| 준비 (`--release`) | 커밋하지 않은 변경이 없는지, 두 인증서와 공증 프로파일을 쓸 수 있는지 먼저 확인 |
+| ② 앱 | 유니버설(arm64 · x86_64)로 아카이브. Hardened Runtime을 켜고 타임스탬프를 넣어 서명 |
+| 검사 | 서명, 버전, 아키텍처, 라이선스 파일, `Tools/check-permissions.sh` |
+| ③ pkg | `pkgbuild`와 `productbuild`. 설치 화면 문구는 `Packaging/resources/`에 5개 언어로 있다 |
+| ④ pkg 서명 | `productsign` |
+| ⑤ 공증 | `notarytool submit --wait`의 결과가 `Accepted`인지 확인한 뒤 `stapler`로 티켓을 붙이고 SHA-256 파일을 만든다 |
 
-### ⑤ 공증 및 스테이플
-```bash
-xcrun notarytool submit build/HanTa-$VERSION.pkg \
-      --keychain-profile "HanTa-Notary" --wait
-
-xcrun stapler staple build/HanTa-$VERSION.pkg
-```
-스테이플링을 빼먹으면 오프라인 사용자에게 경고가 뜬다. 반드시 수행한다.
+- 공증 프로파일 이름이 `HanTa-Notary`가 아니면 `HANTA_NOTARY_PROFILE`로, 키체인에 여러 팀의 인증서가 있으면 `HANTA_TEAM_ID`로 지정한다.
+- `--install-location`은 `/`로 둔다. 설치할 때 사용자의 홈 폴더로 바뀐다. `$HOME`을 쓰면 **빌드한 사람의 경로**가 pkg에 들어간다.
+- `Packaging/component.plist`에서 `BundleIsRelocatable`을 끈다. 켜 두면 설치 관리자가 빌드 폴더 같은 다른 위치의 한타를 대신 바꿀 수 있다.
+- 서명 없는 pkg를 `installer -pkg … -target CurrentUserHomeDirectory`로 설치해 관리자 암호 없이 `~/Library/Input Methods/`에 설치되는 것을 확인했다 (2027-01-02, macOS 27.2.1, 한타가 이미 있던 계정). `--release`는 인증서가 없어 아직 끝까지 실행해 보지 못했다.
 
 ### ⑥ 검증 — 릴리스 차단 조건
 
 ```bash
-xcrun stapler validate build/HanTa-$VERSION.pkg
-spctl --assess --type install -vv build/HanTa-$VERSION.pkg
-codesign -dvvv --entitlements - payload/Library/Input\ Methods/HanTa.app
+pkgutil --check-signature build/pkg/HanTa-$VERSION.pkg
+xcrun stapler validate build/pkg/HanTa-$VERSION.pkg
+spctl --assess --type install -vv build/pkg/HanTa-$VERSION.pkg
+codesign -dvvv --entitlements - build/pkg/payload/Library/Input\ Methods/HanTa.app
 ```
 
 **깨끗한 사용자 계정**에서 다음을 모두 확인한다.
@@ -182,10 +163,6 @@ codesign -dvvv --entitlements - payload/Library/Input\ Methods/HanTa.app
 - 첨부: `HanTa-X.Y.Z.pkg`, `HanTa-X.Y.Z.pkg.sha256`
 - 릴리스 노트: 변경 사항(`CHANGELOG.md`에서 가져옴) / 알려진 문제 / 검증한 macOS 버전
 - **권한 0개 유지**를 릴리스 노트에 매번 명시한다
-
-```bash
-shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
-```
 
 ### ⑧ Homebrew Cask (v1.0 이후)
 `homebrew-cask`에 PR을 올리거나, 초기에는 자체 탭(`EmotionQ-Labs/homebrew-tap`)으로 시작한다. Cask에는 `.pkg`의 SHA-256과 `uninstall pkgutil` 항목을 정확히 기재한다.
@@ -223,7 +200,7 @@ shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
 ### 배포 시 지켜야 할 것
 
 - **정확한 태그** — 릴리스마다 태그를 남겨 누구나 그 버전의 소스와 `.pkg`를 대조할 수 있게 한다. 태그 없이 바이너리만 올리지 않는다.
-- **라이선스 고지 동봉** — `.pkg` 페이로드나 앱 번들 리소스에 `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`를 포함하고, 환경설정 "정보" 화면에서 확인할 수 있게 한다.
+- **라이선스 고지 동봉** — 앱 번들 리소스에 `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`를 포함하고(`build-pkg.sh`가 확인), 환경설정 "정보" 화면에서 확인할 수 있게 한다.
 
 > **`SECURITY.md`를 특히 신경 쓸 것.** 입력기는 모든 키 입력을 보는 위치에 있으므로, 사용자가 "이 프로젝트가 보안 문제를 어떻게 다루는가"를 가장 먼저 확인한다. 무권한·샌드박스 정책과 제보 경로를 함께 적는다.
 

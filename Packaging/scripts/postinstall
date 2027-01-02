@@ -1,0 +1,4 @@
+#!/bin/bash
+# Runs as the user. macOS starts the new version on the next key press.
+killall HanTa 2>/dev/null
+exit 0

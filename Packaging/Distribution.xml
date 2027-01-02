@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Installs into the home folder of the current user, so no administrator password is needed (docs/RELEASE.md 2).
+     Tools/build-pkg.sh fills in @VERSION@. -->
+<installer-gui-script minSpecVersion="2">
+    <title>PRODUCT_TITLE</title>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="13.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="default"/>
+    </choices-outline>
+    <choice id="default" title="PRODUCT_TITLE">
+        <pkg-ref id="io.github.emotionq.inputmethod.HanTa"/>
+    </choice>
+    <pkg-ref id="io.github.emotionq.inputmethod.HanTa" version="@VERSION@">HanTa-component.pkg</pkg-ref>
+</installer-gui-script>

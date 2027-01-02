@@ -368,7 +368,9 @@ HanTa-IME-macOS/
 ├── Tools/
 │   ├── build-hanja-db.swift         # Unihan 음 + hanja_hun.tsv → SQLite 변환 스크립트
 │   ├── check-strings.py             # 번역 누락·쓰지 않는 문구 검사 (§4.9)
+│   ├── build-pkg.sh                 # 설치 pkg 빌드 · 서명 · 공증 (RELEASE.md 3절)
 │   └── check-permissions.sh         # 금지 심볼·plist·entitlement 검사 (§5.4)
+├── Packaging/                    # 설치 pkg의 구성, 설치 화면 문구, 설치 뒤 스크립트
 ├── docs/
 │   ├── PLAN.md                      # 본 문서
 │   ├── SETUP.md                     # 개발 환경 셋업 가이드

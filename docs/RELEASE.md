@@ -218,7 +218,7 @@ shasum -a 256 build/HanTa-$VERSION.pkg > build/HanTa-$VERSION.pkg.sha256
 | `CODE_OF_CONDUCT.md` | ✅ | Contributor Covenant v2.1. 신고는 GitHub 이슈로 받음 |
 | `.github/workflows/branch-policy.yml` | ✅ | Git flow 브랜치 검사 |
 | `.github/workflows/ci.yml` | 🚧 | 엔진 테스트 · 빌드 · 권한 검사. 릴리스 자동화는 위 4절 |
-| `docs/COMPATIBILITY.md` | ⬜ | 앱별 호환성 매트릭스. 5종 확인, 5종 남음 |
+| `docs/COMPATIBILITY.md` | ✅ | 앱별 호환성 매트릭스. 개발판으로 10종 확인, 릴리스마다 다시 확인 |
 
 ### 배포 시 지켜야 할 것
 

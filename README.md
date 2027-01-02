@@ -13,7 +13,7 @@
 
 ---
 
-> 🚧 **개발 중입니다.** 아직 배포한 버전이 없습니다. 지금 소스에서 동작하는 것은 한글·영문 입력과 전환, 글자 단위 한자 변환입니다. 아래의 단어 기억·환경설정·앱별 모드 기억은 구현 전입니다.
+> 🚧 **개발 중입니다.** 아직 배포한 버전이 없습니다. 지금 소스에서는 한글·영문 입력과 전환, 글자 단위 한자 변환, 앱별 모드 기억, 환경설정이 동작합니다. 변환한 단어를 기억하는 기능은 구현 전입니다.
 
 한타는 macOS의 InputMethodKit으로 만든 오픈소스 한글·한자 입력기입니다.
 입력 소스 하나로 **한글과 영문을 모두 입력**하고, 한글을 한자로 변환합니다.
@@ -154,7 +154,7 @@ xcodebuild -project HanTa.xcodeproj -scheme HanTa HANTA_DEPLOY=NO build
 
 조합 규칙 버그는 입력기를 설치하지 않고 **엔진에 테스트를 추가하는 것만으로** 고칠 수 있습니다.
 
-문서: [기획서](docs/PLAN.md) · [개발 환경 셋업](docs/SETUP.md) · [릴리스 절차](docs/RELEASE.md) · [앱 호환성](docs/COMPATIBILITY.md)
+문서: [기획서](docs/PLAN.md) · [개발 환경 셋업](docs/SETUP.md) · [릴리스 절차](docs/RELEASE.md) · [앱 호환성](docs/COMPATIBILITY.md) · [변경 이력](CHANGELOG.md)
 
 ## 기여
 

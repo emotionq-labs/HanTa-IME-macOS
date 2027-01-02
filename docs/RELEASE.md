@@ -164,6 +164,8 @@ codesign -dvvv --entitlements - build/pkg/payload/Library/Input\ Methods/HanTa.a
 - 릴리스 노트: 변경 사항(`CHANGELOG.md`에서 가져옴) / 알려진 문제 / 검증한 macOS 버전
 - **권한 0개 유지**를 릴리스 노트에 매번 명시한다
 
+**소스만 공개하는 프리릴리스** — 버전에 `-beta.1`처럼 `-`를 붙인다. 브랜치, 태그, 백머지는 똑같이 하되 ②~⑥과 첨부 파일은 건너뛰고, `gh release create … --prerelease`로 만들어 Latest로 표시되지 않게 한다. 설치 파일이 없다는 점을 릴리스 노트에 적는다. 서명하지 않은 `.pkg`는 첨부하지 않는다.
+
 ### ⑧ Homebrew Cask (v1.0 이후)
 `homebrew-cask`에 PR을 올리거나, 초기에는 자체 탭(`EmotionQ-Labs/homebrew-tap`)으로 시작한다. Cask에는 `.pkg`의 SHA-256과 `uninstall pkgutil` 항목을 정확히 기재한다.
 

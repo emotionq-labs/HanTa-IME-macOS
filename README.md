@@ -13,7 +13,7 @@
 
 ---
 
-> 🚧 **개발 중입니다.** 아직 배포한 버전이 없습니다. 아래 기능은 지금 소스에서 동작하며, 앱 10종에서 확인한 결과는 [앱 호환성](docs/COMPATIBILITY.md)에 있습니다.
+> 🚧 **개발 중입니다.** 첫 베타 [`0.1.0-beta.1`](https://github.com/emotionq-labs/HanTa-IME-macOS/releases/tag/v0.1.0-beta.1)은 소스만 공개했고 설치 파일은 아직 없습니다. 지금은 [소스에서 빌드](#방법-3--소스에서-빌드)해서 쓸 수 있습니다. 아래 기능은 지금 소스에서 동작하며, 앱 10종에서 확인한 결과는 [앱 호환성](docs/COMPATIBILITY.md)에 있습니다.
 
 한타는 macOS의 InputMethodKit으로 만든 오픈소스 한글·한자 입력기입니다.
 입력 소스 하나로 **한글과 영문을 모두 입력**하고, 한글을 한자로 변환합니다.
@@ -40,6 +40,8 @@
 
 ### 방법 1 — 설치 프로그램 (권장)
 
+> 🚧 첫 정식 버전부터 제공합니다. 그때까지는 아래 내려받기 링크가 동작하지 않습니다.
+
 1. [Releases](https://github.com/EmotionQ-Labs/HanTa-IME-macOS/releases/latest)에서 **`HanTa-x.y.z.pkg`** 를 내려받습니다.
 2. 내려받은 `.pkg`를 열고 안내를 따릅니다.
    **관리자 암호가 필요 없습니다.** 사용자 홈 폴더(`~/Library/Input Methods/`)에만 설치됩니다.
@@ -60,7 +62,7 @@ brew install --cask hanta
 ### 방법 3 — 소스에서 빌드
 
 ```bash
-git clone https://github.com/EmotionQ-Labs/HanTa-IME-macOS.git
+git clone --branch v0.1.0-beta.1 https://github.com/EmotionQ-Labs/HanTa-IME-macOS.git
 cd HanTa-IME-macOS
 open HanTa.xcodeproj
 ```
@@ -74,7 +76,7 @@ Xcode에서 `⌘B`로 빌드하면 `~/Library/Input Methods/`에 자동 배포�
 - **서명**: 안에 든 앱은 `Developer ID Application`, `.pkg`는 `Developer ID Installer` 인증서로 서명합니다. 누가 만들었는지와, 그 뒤로 내용이 바뀌지 않았는지를 macOS가 확인할 수 있습니다.
 - **공증(notarization)**: Apple에 보내 악성 코드 자동 검사를 받습니다. Apple이 앱의 기능이나 품질을 심사했다는 뜻은 아닙니다.
 
-> 🚧 아직 서명해서 배포한 버전이 없습니다. 첫 릴리스부터 적용하며, **서명하지 않은 `.pkg`는 배포하지 않습니다.**
+> 🚧 아직 서명해서 배포한 버전이 없습니다. 첫 정식 릴리스부터 적용하며, **서명하지 않은 `.pkg`는 배포하지 않습니다.**
 
 입력기는 모든 키 입력을 다루므로 설치하기 전에 확인하는 것이 좋습니다. 내려받은 폴더에서 실행합니다.
 

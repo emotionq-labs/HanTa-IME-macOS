@@ -7,11 +7,17 @@ final class FakeApp: NSObject, IMKTextInput {
     var text = ""
     private(set) var marked = ""
     private(set) var replacementRanges: [NSRange] = []
+    /// Terminals, for example, do not let an input method read what is on screen.
+    var isReadable = true
 
     /// What a person would see: the text followed by the composition.
     var visible: String { text + marked }
 
     func insertText(_ string: Any!, replacementRange: NSRange) {
+        // Like Safari and VS Code: while something is composed, only the composition is replaced, whatever the range says.
+        if replacementRange.location != NSNotFound, marked.isEmpty {
+            text = (text as NSString).substring(to: replacementRange.location)
+        }
         text += plain(string)
         marked = ""
         replacementRanges.append(replacementRange)
@@ -31,6 +37,16 @@ final class FakeApp: NSObject, IMKTextInput {
         return [:]
     }
 
+    func markedRange() -> NSRange {
+        marked.isEmpty
+            ? NSRange(location: NSNotFound, length: 0) : NSRange(location: text.utf16.count, length: marked.utf16.count)
+    }
+
+    func attributedSubstring(from range: NSRange) -> NSAttributedString! {
+        isReadable && range.upperBound <= visible.utf16.count
+            ? NSAttributedString(string: (visible as NSString).substring(with: range)) : nil
+    }
+
     private func plain(_ string: Any!) -> String {
         (string as? NSAttributedString)?.string ?? string as? String ?? ""
     }
@@ -38,8 +54,6 @@ final class FakeApp: NSObject, IMKTextInput {
     // HanTa uses none of the following.
 
     func selectedRange() -> NSRange { NSRange(location: text.utf16.count, length: 0) }
-    func markedRange() -> NSRange { NSRange(location: NSNotFound, length: 0) }
-    func attributedSubstring(from range: NSRange) -> NSAttributedString! { nil }
     func length() -> Int { text.utf16.count }
     func characterIndex(
         for point: NSPoint, tracking: IMKLocationToOffsetMappingMode, inMarkedRange: UnsafeMutablePointer<ObjCBool>!

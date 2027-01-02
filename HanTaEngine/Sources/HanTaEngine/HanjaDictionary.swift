@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-/// A Hanja with the reading it was looked up by.
+/// A Hanja, or a remembered word of several, with the reading it was looked up by.
 public struct Hanja: Equatable, Sendable {
     public let character: String
     public let reading: String

@@ -55,7 +55,7 @@ final class CandidateView: NSView {
     private static let rowHeight: CGFloat = 34
     private static let footerHeight: CGFloat = 38
     private static let hanjaX: CGFloat = 42
-    private static let nameX: CGFloat = 84
+    private static let minimumNameX: CGFloat = 84
     private static let minimumWidth: CGFloat = 240
 
     var conversion: Conversion? { didSet { needsDisplay = true } }
@@ -70,7 +70,7 @@ final class CandidateView: NSView {
         let names = conversion.candidates[conversion.pageRange].map { text($0.name, .name, .text).size().width }
         let footer = text(Self.hint, .footer, .secondary).size().width + text(pageText, .footer, .secondary).size().width
         let width = max(
-            Self.minimumWidth, Self.nameX + (names.max() ?? 0) + Self.textInset, footer + Self.textInset * 2 + 24)
+            Self.minimumWidth, nameX + (names.max() ?? 0) + Self.textInset, footer + Self.textInset * 2 + 24)
         return NSSize(
             width: ceil(width),
             height: Self.padding + CGFloat(conversion.pageRange.count) * Self.rowHeight + Self.footerHeight)
@@ -95,7 +95,7 @@ final class CandidateView: NSView {
             let color: NSColor = isSelected ? .selectedText : .text
             draw(text("\(row + 1)", .number, isSelected ? .selectedText : .secondary), x: Self.textInset, in: frame)
             draw(text(hanja.character, .hanja, color), x: Self.hanjaX, in: frame)
-            draw(text(hanja.name, .name, color), x: Self.nameX, in: frame)
+            draw(text(hanja.name, .name, color), x: nameX, in: frame)
         }
 
         let footer = NSRect(
@@ -117,6 +117,12 @@ final class CandidateView: NSView {
     }
 
     private static let hint = String(localized: "candidates.hint")
+
+    /// Words are wider than one Hanja.
+    private var nameX: CGFloat {
+        let widths = conversion.map { $0.candidates[$0.pageRange].map { text($0.character, .hanja, .text).size().width } }
+        return max(Self.minimumNameX, Self.hanjaX + (widths?.max() ?? 0) + Self.textInset)
+    }
 
     private var pageText: String { conversion.map { "\($0.page + 1) / \($0.pageCount)" } ?? "" }
 

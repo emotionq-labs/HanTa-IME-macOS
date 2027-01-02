@@ -13,7 +13,7 @@ final class HanjaConversionTests: XCTestCase {
 
     private func open(_ keys: String = "gks") -> Typist {
         var typist = Typist()
-        typist.candidates = { [list] in $0 == "한" ? list : [] }
+        typist.candidates = { [list] syllable, _ in syllable == "한" ? list : [] }
         typist.type(keys)
         XCTAssertTrue(typist.send(trigger).isConsumed)
         return typist
@@ -113,7 +113,105 @@ final class HanjaConversionTests: XCTestCase {
     }
 }
 
+final class WordTests: XCTestCase {
+    private let trigger = KeyInput.keyDown(keyCode: KeyCode.return, modifiers: .option)
+    private let dictionary = ["대": "大", "한": "韓", "민": "民", "국": "國"]
+
+    private func typist(knowing words: [Hanja] = []) -> Typist {
+        var typist = Typist()
+        typist.candidates = { [dictionary] syllable, preceding in
+            words.filter { (preceding + syllable).hasSuffix($0.reading) }
+                + (dictionary[syllable].map { [hanja($0, syllable)] } ?? [])
+        }
+        return typist
+    }
+
+    private func convert(_ keys: String, in typist: inout Typist) {
+        typist.type(keys)
+        typist.send(trigger)
+        typist.type("\n")
+    }
+
+    func testHanjaConvertedInARowBecomeAWord() {
+        for end in ["dms ", " ", "\n", "<", "1"] {
+            var typist = typist()
+            convert("eo", in: &typist)
+            convert("gks", in: &typist)
+            XCTAssertEqual(typist.document, "大韓")
+            XCTAssertEqual(typist.words, [], "it may go on")
+            typist.type(end)
+            typist.type(" ")
+            XCTAssertEqual(typist.words, ["대한大韓"], "ended by \(end.debugDescription)")
+        }
+    }
+
+    func testOtherTextEndsTheWord() {
+        var typist = typist()
+        convert("eo", in: &typist)
+        typist.type(" ")
+        convert("gks", in: &typist)
+        convert("rksms", in: &typist)
+        typist.type(" ")
+        XCTAssertEqual(typist.words, [], "one Hanja is not a word")
+        convert("eo", in: &typist)
+        convert("rkgks", in: &typist)
+        typist.type(" ")
+        XCTAssertEqual(typist.words, [], "Hangul was in between")
+    }
+
+    func testLosingFocusEndsTheWordOnce() {
+        var typist = typist()
+        convert("eo", in: &typist)
+        convert("gks", in: &typist)
+        let result = InputRouter.flush(typist.state)
+        XCTAssertEqual(result.word?.character, "大韓")
+        XCTAssertNil(InputRouter.flush(result.state).word)
+    }
+
+    func testLongRunsAreNotRemembered() {
+        var typist = typist()
+        for _ in 0...InputRouter.longestWord { convert("eo", in: &typist) }
+        typist.type(" ")
+        XCTAssertEqual(typist.words, [])
+    }
+
+    func testWordReplacesTheHangulBeforeTheComposition() {
+        var typist = typist(knowing: [hanja("大韓", "대한")])
+        typist.type("sk eogks")
+        XCTAssertEqual(typist.state.preceding, "대")
+        typist.send(trigger)
+        XCTAssertEqual(typist.visible, "나 대한", "nothing changes before choosing")
+        typist.type("\n")
+        XCTAssertEqual(typist.document, "나 大韓")
+        convert("als", in: &typist)
+        convert("rnr", in: &typist)
+        typist.type(" ")
+        XCTAssertEqual(typist.words, ["대한민국大韓民國"], "a word can grow")
+    }
+
+    func testPrecedingTextIsForgottenWhenTheCursorMayHaveMoved() {
+        for key in [" ", "\n", "1", "<<<<"] {
+            var typist = typist()
+            typist.type("eogks")
+            typist.type(key)
+            XCTAssertEqual(typist.state.preceding, "", key.debugDescription)
+        }
+        var typist = typist()
+        typist.type("eogks")
+        typist.send(.modifiersChanged(keyCode: 55, modifiers: .command))
+        XCTAssertEqual(typist.state.preceding, "")
+    }
+}
+
 final class FrequencyStoreTests: XCTestCase {
+    func testWordsAreFoundByTheirWholeReading() {
+        let store = FrequencyStore(counts: ["대한大韓": 1, "대한對韓": 3, "대한민국大韓民國": 2, "대大": 9, "한韓": 9])
+        XCTAssertEqual(store.words(for: "대한").map(\.character), ["對韓", "大韓"])
+        XCTAssertEqual(store.words(for: "대한민국").map(\.character), ["大韓民國"])
+        XCTAssertEqual(store.words(for: "한민국"), [])
+        XCTAssertEqual(store.words(for: "대"), [])
+    }
+
     func testUsedHanjaComeFirst() {
         var store = FrequencyStore()
         let all = ["韓", "漢", "恨", "限"].map { hanja($0) }

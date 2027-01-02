@@ -8,7 +8,7 @@ handles Hangul, Latin and Hanja conversion.
 ## Status: M4 in progress
 
 M0 to M3 are in the source (app shell, mode switching, Hangul automaton, Hanja conversion), and from M4 per-app modes, the input
-menu, the settings window and the notice after automatic safe mode. Remembering converted words, `ClientProfile` and `HanTaGlobal` are not.
+menu, the settings window, the notice after automatic safe mode and remembering converted words. `ClientProfile` and `HanTaGlobal` are not.
 App checks go in `docs/COMPATIBILITY.md`: Safari, Xcode, Pages, Chrome and VS Code are done once, the other five
 are not. README describes the intended product. Update this section as milestones land.
 
@@ -86,7 +86,9 @@ Decisions that span several files:
 - Commit and clear the buffer in both `deactivateServer(_:)` and `commitComposition(_:)`; missing either loses text.
 - Call `IMKTextInput` only through the `TextClient` protocol, which isolates OS changes and allows mocks. Per-app
   workarounds go in `ClientProfile`, keyed by bundle ID. Use `NSRange(location: NSNotFound, length: 0)` as the default
-  `replacementRange`.
+  `replacementRange`. The one exception is replacing Hangul with a remembered word: only after `isPreceded(by:)` has read the same
+  text back from the app, otherwise another text could be overwritten. Commit the composition first and wait until `handle` has returned;
+  Safari and Chrome replace the wrong characters otherwise.
 - IMK finds the controller by name: annotate it `@objc(HanTaInputController)`. Read `InputMethodConnectionName` from
   `Info.plist` instead of repeating the string. macOS always registers `<bundle ID>_Connection`, whatever the plist says.
 - Hanja data (PLAN §8.3): readings come from Unihan; glosses (훈) are written by hand in `Resources/hanja_hun.tsv`. Never

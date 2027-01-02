@@ -185,6 +185,79 @@ final class InputControllerTests: XCTestCase {
         XCTAssertEqual(app.visible, "漢漢")
     }
 
+    /// Converts 가 and 한 one after the other, which makes them a word. Returns it.
+    private func learnWord() -> String {
+        for keys in ["rk", "gks"] {
+            type(keys)
+            press(Self.returnKey, .option)
+            press(Self.returnKey)
+        }
+        controller.commitComposition(app)
+        defer { app.text = "" }
+        return app.text
+    }
+
+    func testRemembersAWordAndReplacesItsHangul() {
+        let word = learnWord()
+        XCTAssertEqual(word.count, 2)
+        type("sk rkgks")
+        press(Self.returnKey, .option)
+        XCTAssertEqual(app.visible, "나 가한")
+        press(Self.returnKey)
+        XCTAssertEqual(app.visible, "나 가한", "Chrome mixes up the order if this happens while it handles the key")
+        finishKey()
+        XCTAssertEqual(app.visible, "나 " + word)
+    }
+
+    func testReplacesTheWordBeforeTheNextKeyOrLosingFocus() {
+        let word = learnWord()
+        type("rkgks")
+        press(Self.returnKey, .option)
+        press(Self.returnKey)
+        type("sk")
+        XCTAssertEqual(app.visible, word + "나")
+        controller.commitComposition(app)
+        app.text = ""
+        type("rkgks")
+        press(Self.returnKey, .option)
+        press(Self.returnKey)
+        controller.deactivateServer(app)
+        XCTAssertEqual(app.visible, word)
+        finishKey()
+        XCTAssertEqual(app.visible, word, "only once")
+    }
+
+    /// What HanTa put off until the app is done with the key.
+    private func finishKey() { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
+
+    func testOffersNoWordWhenTheAppDoesNotConfirmTheText() {
+        let word = learnWord()
+        app.isReadable = false
+        type("rkgks")
+        press(Self.returnKey, .option)
+        press(Self.returnKey)
+        XCTAssertEqual(app.text, "가" + String(word.last!))
+
+        app.isReadable = true
+        app.text = ""
+        type("rkgks")
+        app.text = "나"
+        press(Self.returnKey, .option)
+        press(Self.returnKey)
+        XCTAssertEqual(app.text, "나" + String(word.last!), "other text must never be replaced")
+    }
+
+    func testKeepsTheHangulWhenTheTextChangesWhileTheListIsOpen() {
+        _ = learnWord()
+        type("rkgks")
+        press(Self.returnKey, .option)
+        app.text = "나"
+        press(Self.returnKey)
+        finishKey()
+        XCTAssertEqual(app.visible, "나한")
+        XCTAssertEqual(openLists.count, 0)
+    }
+
     func testClosingTheListKeepsTheSyllable() {
         type("gks")
         press(Self.returnKey, .option)

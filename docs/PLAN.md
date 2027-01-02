@@ -494,7 +494,7 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
 4. **포커스 전환 시 강제 확정** — `deactivateServer(_:)`와 `commitComposition(_:)`에서 반드시 버퍼를 비우고 커밋한다. 이 두 콜백 미구현이 조합 유실의 단일 최대 원인이다.
 5. **영문 모드는 무조건 안전** — 조합 상태가 없으므로 이 문제 자체가 발생하지 않는다. 특정 앱이 끝내 호환되지 않으면 그 앱은 영문 전용 프로파일로 두는 최후의 수단이 있다.
 
-**검증** — `docs/COMPATIBILITY.md`에 앱 10종 × 시나리오 8종 매트릭스를 두고, 릴리스마다 수동 체크 + XCUITest 자동 검증(TextEdit·Safari)을 돌린다.
+**검증** — `docs/COMPATIBILITY.md`에 앱 10종 × 시나리오 9종 매트릭스를 두고, 릴리스마다 수동 체크 + XCUITest 자동 검증(TextEdit·Safari)을 돌린다.
 
 ---
 
@@ -636,7 +636,7 @@ MasterQ·LyricQ와 같은 이중 라이선스다. 처음에는 GPLv3로 정했�
 5. 프로젝트를 만들 때 `Config/*.xcconfig`로 이름·Bundle ID·버전을 분리한다. `HanTaGlobal` 타깃 자체는 M6에서 추가한다 (§2.1)
 6. **M1** — 영문 패스스루 + `Shift+Space` 전환 구현 후 즉시 dogfooding 시작. 한/영 키 keyCode 실기 확정
 7. `Tools/build-hanja-db.swift` 프로토타입과 교육용 기초 한자 1,800자의 훈 작성 시작 (§8.3)
-8. ~~`docs/SETUP.md` 작성~~ — 완료. `docs/COMPATIBILITY.md`는 Safari·Xcode·Pages·Chrome·VS Code를 채웠고 나머지 5종이 남았다
+8. ~~`docs/SETUP.md` 작성~~ — 완료. `docs/COMPATIBILITY.md`도 개발판으로 앱 10종을 모두 채웠다. 릴리스 전에 다시 확인한다
 9. ~~오픈소스 준비물~~ — `LICENSE-MIT`·`LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, 이슈/PR 템플릿, DCO 워크플로 `CODE_OF_CONDUCT.md`(신고는 GitHub 이슈로 받음) **작성 완료**
 10. 저작권 표기 확정 — `Copyright (C) 2026 EmotionQ Labs`를 NOTICE·About 화면에 일관되게 적용
 

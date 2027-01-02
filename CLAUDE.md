@@ -9,8 +9,8 @@ handles Hangul, Latin and Hanja conversion.
 
 M0 to M3 are in the source (app shell, mode switching, Hangul automaton, Hanja conversion), and from M4 per-app modes, the input
 menu, the settings window, the notice after automatic safe mode and remembering converted words. `ClientProfile` and `HanTaGlobal` are not.
-App checks go in `docs/COMPATIBILITY.md`: Safari, Xcode, Pages, Chrome and VS Code are done once, the other five
-are not. README describes the intended product. Update this section as milestones land.
+App checks go in `docs/COMPATIBILITY.md`: all ten apps are done once with a development build and must be repeated for a
+release. README describes the intended product. Update this section as milestones land.
 
 - `docs/PLAN.md`: the design. Read the relevant section before implementing; §6.2 is the target layout, §7 the milestones
   (M0 bootstrap → M1 Latin + mode switch → M2 Hangul automaton → M3 Hanja → M4 stabilization → M5 HanTa release → M6 HanTa Global), §10 next actions.

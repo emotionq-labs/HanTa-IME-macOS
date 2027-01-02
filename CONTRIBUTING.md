@@ -62,9 +62,10 @@ swift test --package-path HanTaEngine
 
 1. `git checkout develop && git pull` 후 `git checkout -b feature/<name>`으로 시작합니다.
 2. `develop`으로 PR을 엽니다. `test (macos-15)`와 `branch-policy` 검사를 통과해야 병합할 수 있습니다.
-3. 모든 PR은 **merge commit**으로 병합합니다. squash와 rebase 병합은 꺼져 있습니다.
-4. 대상 브랜치보다 뒤처진 브랜치는 *Update branch*로 갱신하고 검사를 다시 통과해야 합니다.
-5. `main`과 `develop`에는 관리자도 직접 push할 수 없습니다. 어떤 브랜치를 어디로 병합할 수 있는지는 `branch-policy`가 검사합니다.
+3. 사용자가 알아챌 변경이면 [변경 이력](CHANGELOG.md)의 `[Unreleased]`와 관련 문서를 같은 PR에서 고칩니다.
+4. 모든 PR은 **merge commit**으로 병합합니다. squash와 rebase 병합은 꺼져 있습니다.
+5. 대상 브랜치보다 뒤처진 브랜치는 *Update branch*로 갱신하고 검사를 다시 통과해야 합니다.
+6. `main`과 `develop`에는 관리자도 직접 push할 수 없습니다. 어떤 브랜치를 어디로 병합할 수 있는지는 `branch-policy`가 검사합니다.
 
 릴리스는 `release/X.Y.Z`를 `main`에 병합하고 그 merge commit에 annotated tag `vX.Y.Z`를 단 뒤, `chore/backmerge-vX.Y.Z` PR로 `develop`에 되돌립니다. 서명과 공증은 [릴리스 절차](docs/RELEASE.md)를 참고하세요.
 

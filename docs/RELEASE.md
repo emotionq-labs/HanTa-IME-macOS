@@ -94,7 +94,7 @@ Distribution XML에 다음을 넣는다.
 ```
 
 ### ① 버전 결정
-`MARKETING_VERSION`(예: `1.0.0`)과 `CURRENT_PROJECT_VERSION`(빌드 번호)을 올린다. 유의적 버전(SemVer)을 따른다. 두 제품의 버전은 각각 `Config/HanTa.xcconfig`와 `Config/HanTaGlobal.xcconfig`에서 따로 올린다.
+`MARKETING_VERSION`(예: `1.0.0`)과 `CURRENT_PROJECT_VERSION`(빌드 번호)을 올린다. 유의적 버전(SemVer)을 따른다. 두 제품의 버전은 각각 `Config/HanTa.xcconfig`와 `Config/HanTaGlobal.xcconfig`에서 따로 올린다. 기본 앱은 `CHANGELOG.md`의 `[Unreleased]`도 새 버전과 날짜로 바꾼다.
 
 **어느 제품을 릴리스하는지 먼저 정한다.** 아래 명령은 기본 앱 기준이고, Global은 다음 값으로 바꾼다.
 
@@ -180,7 +180,7 @@ codesign -dvvv --entitlements - payload/Library/Input\ Methods/HanTa.app
 - 태그 `vX.Y.Z` — `release/X.Y.Z`(또는 `hotfix/X.Y.Z`)를 `main`에 병합한 merge commit에 annotated tag로 단다. Global은 `release/global-X.Y.Z`와 `global-vX.Y.Z`를 쓴다
 - **Global 릴리스는 `gh release create … --latest=false`로 만든다.** README의 내려받기 링크가 `releases/latest`라서, Global이 Latest가 되면 기본 앱 사용자가 다른 제품을 받게 된다
 - 첨부: `HanTa-X.Y.Z.pkg`, `HanTa-X.Y.Z.pkg.sha256`
-- 릴리스 노트: 변경 사항 / 알려진 문제 / 검증한 macOS 버전
+- 릴리스 노트: 변경 사항(`CHANGELOG.md`에서 가져옴) / 알려진 문제 / 검증한 macOS 버전
 - **권한 0개 유지**를 릴리스 노트에 매번 명시한다
 
 ```bash

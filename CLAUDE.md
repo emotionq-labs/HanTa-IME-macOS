@@ -103,4 +103,4 @@ Decisions that span several files:
 - Every commit needs `Signed-off-by` (`git commit -s`); the DCO workflow checks it.
 - The license is `MIT OR Apache-2.0`, the same as MasterQ and LyricQ. Source files need no license header. Third-party
   data must be recorded in `NOTICE`.
-- Documentation is in Korean.
+- Documentation is in Korean. Changes users notice go under `[Unreleased]` in `CHANGELOG.md`, in the same PR as the code.
